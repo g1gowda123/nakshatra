@@ -13,6 +13,110 @@ var started := false
 var finished := false
 var wrong: Array = []
 var answers: Array = []
+var class4_mode := false
+
+const CLASS4_EXAM := [
+	{
+		"q": "The Sun always rises in the ____ and sets in the ____.",
+		"q_kn": "ಸೂರ್ಯನು ಯಾವಾಗಲೂ ____ ದಿಕ್ಕಿನಲ್ಲಿ ಹುಟ್ಟಿ ____ ದಿಕ್ಕಿನಲ್ಲಿ ಮುಳುಗುತ್ತಾನೆ.",
+		"options": ["East, West", "West, East", "North, South", "South, North"],
+		"options_kn": ["ಪೂರ್ವ, ಪಶ್ಚಿಮ", "ಪಶ್ಚಿಮ, ಪೂರ್ವ", "ಉತ್ತರ, ದಕ್ಷಿಣ", "ದಕ್ಷಿಣ, ಉತ್ತರ"],
+		"answer": 0,
+		"why": "Earth rotates from west to east, so the Sun appears to rise in the East and set in the West.",
+		"why_kn": "ಭೂಮಿ ಪಶ್ಚಿಮದಿಂದ ಪೂರ್ವಕ್ಕೆ ತಿರುಗುವುದರಿಂದ ಸೂರ್ಯ ಪೂರ್ವದಲ್ಲಿ ಉದಯಿಸಿ ಪಶ್ಚಿಮದಲ್ಲಿ ಅಸ್ತವಾಗುವಂತೆ ಕಾಣುತ್ತದೆ.",
+		"topic": "seasons"
+	},
+	{
+		"q": "At which time of day is your shadow the SHORTEST?",
+		"q_kn": "ದಿನದ ಯಾವ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ನೆರಳು ಅತ್ಯಂತ ಚಿಕ್ಕದಾಗಿರುತ್ತದೆ?",
+		"options": ["Noon (12 PM)", "Sunrise (6 AM)", "Evening (5 PM)", "Midnight (12 AM)"],
+		"options_kn": ["ಮಧ್ಯಾಹ್ನ (12 PM)", "ಸೂರ್ಯೋದಯ (6 AM)", "ಸಂಜೆ (5 PM)", "ಮಧ್ಯರಾತ್ರಿ (12 AM)"],
+		"answer": 0,
+		"why": "At noon the Sun is high overhead, so shadows shrink very short right beneath you.",
+		"why_kn": "ಮಧ್ಯಾಹ್ನ ಸೂರ್ಯ ನೆತ್ತಿಯ ಮೇಲಿರುವುದರಿಂದ ನೆರಳು ಅತ್ಯಂತ ಚಿಕ್ಕದಾಗಿರುತ್ತದೆ.",
+		"topic": "seasons"
+	},
+	{
+		"q": "Why can we NOT see stars in the sky during daytime?",
+		"q_kn": "ಹಗಲಿನಲ್ಲಿ ಆಕಾಶದಲ್ಲಿ ನಕ್ಷತ್ರಗಳು ಏಕೆ ಕಾಣಿಸುವುದಿಲ್ಲ?",
+		"options": ["The Sun's bright light hides them", "Stars go away during the day", "Clouds eat the stars", "The Moon blocks all stars"],
+		"options_kn": ["ಸೂರ್ಯನ ಪ್ರಖರ ಬೆಳಕು ಅವುಗಳನ್ನು ಮರೆಮಾಡುತ್ತದೆ", "ಹಗಲಿನಲ್ಲಿ ನಕ್ಷತ್ರಗಳು ದೂರ ಹೋಗುತ್ತವೆ", "ಮೋಡಗಳು ನಕ್ಷತ್ರಗಳನ್ನು ಮುಚ್ಚುತ್ತವೆ", "ಚಂದ್ರನು ನಕ್ಷತ್ರಗಳನ್ನು ತಡೆಯುತ್ತಾನೆ"],
+		"answer": 0,
+		"why": "Stars shine in the sky all day too, but sunlight scattering in our air outshines them.",
+		"why_kn": "ನಕ್ಷತ್ರಗಳು ಹಗಲಿನಲ್ಲಿಯೂ ಇರುತ್ತವೆ, ಆದರೆ ಸೂರ್ಯನ ಪ್ರಕಾಶಮಾನ ಬೆಳಕಿನಿಂದ ಕಾಣಿಸುವುದಿಲ್ಲ.",
+		"topic": "stars"
+	},
+	{
+		"q": "What causes Day and Night on Earth?",
+		"q_kn": "ಭೂಮಿಯ ಮೇಲೆ ಹಗಲು ಮತ್ತು ರಾತ್ರಿ ಉಂಟಾಗಲು ಕಾರಣವೇನು?",
+		"options": ["Earth's 24-hour rotation on its axis", "Earth's 365-day trip around the Sun", "The Moon orbiting Earth", "Clouds passing the Sun"],
+		"options_kn": ["ಭೂಮಿಯು ತನ್ನ ಅಕ್ಷದ ಮೇಲೆ 24 ಗಂಟೆಗಳಲ್ಲಿ ತಿರುಗುವುದು", "ಸೂರ್ಯನ ಸುತ್ತ 365 ದಿನಗಳ ಪರಿಭ್ರಮಣ", "ಚಂದ್ರನ ಚಲನೆ", "ಮೋಡಗಳ ಚಲನೆ"],
+		"answer": 0,
+		"why": "One full spin (rotation) takes 24 hours: the side facing the Sun has day, the other side has night.",
+		"why_kn": "ಭೂಮಿ ತನ್ನ ಅಕ್ಷದ ಮೇಲೆ 24 ಗಂಟೆಯಲ್ಲಿ ಒಂದು ಸುತ್ತು ತಿರುಗುತ್ತದೆ; ಸೂರ್ಯನ ಕಡೆಯ ಭಾಗದಲ್ಲಿ ಹಗಲು ಇರುತ್ತದೆ.",
+		"topic": "seasons"
+	},
+	{
+		"q": "Does the Moon produce its own light?",
+		"q_kn": "ಚಂದ್ರನಿಗೆ ತನ್ನದೇ ಆದ ಸ್ವಂತ ಬೆಳಕು ಇದೆಯೇ?",
+		"options": ["No — it reflects sunlight", "Yes — it burns like the Sun", "Yes — it glows with electricity", "Only on Full Moon night"],
+		"options_kn": ["ಇಲ್ಲ — ಅದು ಸೂರ್ಯನ ಬೆಳಕನ್ನು ಪ್ರತಿಫಲಿಸುತ್ತದೆ", "ಹೌದು — ಸೂರ್ಯನಂತೆ ಉರಿಯುತ್ತದೆ", "ಹೌದು — ವಿದ್ಯುತ್ ಬೆಳಕು ನೀಡುತ್ತದೆ", "ಹುಣ್ಣಿಮೆಯಂದು ಮಾತ್ರ ಬೆಳಗುತ್ತದೆ"],
+		"answer": 0,
+		"why": "The Moon is dark rock illuminated by the Sun. Half of it is always lit by sunlight.",
+		"why_kn": "ಚಂದ್ರನಿಗೆ ಸ್ವಂತ ಬೆಳಕಿಲ್ಲ; ಸೂರ್ಯನಿಂದ ಬಿದ್ದ ಬೆಳಕನ್ನು ಅದು ಭೂಮಿಯತ್ತ ಪ್ರತಿಫಲಿಸುತ್ತದೆ.",
+		"topic": "moon"
+	},
+	{
+		"q": "Which Indian festival falls on a New Moon (Amavasya) night?",
+		"q_kn": "ಯಾವ ಹಬ್ಬವನ್ನು ಅಮಾವಾಸ್ಯೆಯ (New Moon) ರಾತ್ರಿ ಆಚರಿಸಲಾಗುತ್ತದೆ?",
+		"options": ["Diwali (Deepavali)", "Guru Purnima", "Holi", "Raksha Bandhan"],
+		"options_kn": ["ದೀಪಾವಳಿ", "ಗುರು ಪೂರ್ಣಿಮಾ", "ಹೋಳಿ", "ರಕ್ಷಾ ಬಂಧನ"],
+		"answer": 0,
+		"why": "Diwali (festival of lamps) is celebrated on Amavasya, the darkest night when no lit Moon faces Earth.",
+		"why_kn": "ಅಮಾವಾಸ್ಯೆಯ ರಾತ್ರಿಯಂದು ಬೆಳಕಿನ ಹಬ್ಬ ದೀಪಾವಳಿಯನ್ನು ಆಚರಿಸಲಾಗುತ್ತದೆ.",
+		"topic": "moon"
+	},
+	{
+		"q": "A recognizable group of stars forming a pattern like Saptarishi is called a:",
+		"q_kn": "ಸಪ್ತರ್ಷಿಯಂತೆ ನಿರ್ದಿಷ್ಟ ಆಕಾರದಲ್ಲಿ ಕಾಣುವ ನಕ್ಷತ್ರಗಳ ಗುಂಪನ್ನು ಏನೆಂದು ಕರೆಯುತ್ತಾರೆ?",
+		"options": ["Constellation", "Planet", "Meteor", "Orbit"],
+		"options_kn": ["ನಕ್ಷತ್ರಪುಂಜ (Constellation)", "ಗ್ರಹ", "ಉಲ್ಕೆ", "ಕಕ್ಷೆ"],
+		"answer": 0,
+		"why": "Patterns like Saptarishi (7 stars) or Mriga (Orion) are constellations. Saptarishi points toward Dhruva (Polaris).",
+		"why_kn": "ಸಪ್ತರ್ಷಿ, ಮೃಗಶಿರದಂತಹ ನಕ್ಷತ್ರಗಳ ಆಕಾರಗಳನ್ನು ನಕ್ಷತ್ರಪುಂಜಗಳೆಂದು ಕರೆಯುತ್ತಾರೆ.",
+		"topic": "stars"
+	},
+	{
+		"q": "What ancient instrument uses sunlight and shadows to tell the time of day?",
+		"q_kn": "ಸೂರ್ಯನ ಬೆಳಕು ಮತ್ತು ನೆರಳಿನ ಸಹಾಯದಿಂದ ಸಮಯ ತಿಳಿಯುವ ಪ್ರಾಚೀನ ಸಾಧನ ಯಾವುದು?",
+		"options": ["Sundial (like Samrat Yantra)", "Thermometer", "Barometer", "Compass"],
+		"options_kn": ["ಸೂರ್ಯ ಗಡಿಯಾರ (Sundial)", "ಥರ್ಮಾಮೀಟರ್", "ಬ್ಯಾರೋಮೀಟರ್", "ದಿಕ್ಸೂಚಿ"],
+		"answer": 0,
+		"why": "Sundials track how the Sun's shadow moves from West in morning to East in afternoon. Jantar Mantar in Jaipur holds the world's largest stone sundial!",
+		"why_kn": "ಸೂರ್ಯ ಗಡಿಯಾರವು ನೆರಳಿನ ಉದ್ದ ಮತ್ತು ದಿಕ್ಕಿನಿಂದ ದಿನದ ಸಮಯವನ್ನು ತೋರಿಸುತ್ತದೆ.",
+		"topic": "seasons"
+	},
+	{
+		"q": "Which Indian space mission successfully explored the Moon?",
+		"q_kn": "ಚಂದ್ರನ ಅಧ್ಯಯನ ಮಾಡಿದ ಭಾರತದ ಪ್ರಸಿದ್ಧ ಬಾಹ್ಯಾಕಾಶ ಯಾನ ಯಾವುದು?",
+		"options": ["Chandrayaan", "Mangalyaan", "Aryabhata", "Aditya-L1"],
+		"options_kn": ["ಚಂದ್ರಯಾನ (Chandrayaan)", "ಮಂಗಳಯಾನ", "ಆರ್ಯಭಟ", "ಆದಿತ್ಯ-L1"],
+		"answer": 0,
+		"why": "Chandrayaan means 'Moon craft' — Chandrayaan-3 landed safely near the Moon's south pole in 2023!",
+		"why_kn": "ಚಂದ್ರಯಾನ-3 ಭಾರತವನ್ನು ಚಂದ್ರನ ದಕ್ಷಿಣ ಧ್ರುವದಲ್ಲಿ ಇಳಿದ ಮೊದಲ ದೇಶವನ್ನಾಗಿಸಿತು!",
+		"topic": "moon"
+	},
+	{
+		"q": "How long does Earth take to complete one Revolution (orbit) around the Sun?",
+		"q_kn": "ಭೂಮಿಯು ಸೂರ್ಯನ ಸುತ್ತ ಒಂದು ಪರಿಭ್ರಮಣ (1 ಸುತ್ತು) ಪೂರ್ಣಗೊಳಿಸಲು ಎಷ್ಟು ದಿನ ಬೇಕು?",
+		"options": ["About 365 days (1 year)", "24 hours (1 day)", "29.5 days (1 month)", "7 days (1 week)"],
+		"options_kn": ["ಸುಮಾರು 365 ದಿನಗಳು (1 ವರ್ಷ)", "24 ಗಂಟೆಗಳು (1 ದಿನ)", "29.5 ದಿನಗಳು (1 ತಿಂಗಳು)", "7 ದಿನಗಳು"],
+		"answer": 0,
+		"why": "One revolution around the Sun takes ~365 days (1 year) and, along with Earth's tilt, creates the seasons.",
+		"why_kn": "ಭೂಮಿಯು ಸೂರ್ಯನ ಸುತ್ತ ಒಂದು ಸುತ್ತು ಬರಲು 365 ದಿನ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ — ಇದರಿಂದ ಋತುಗಳು ಬದಲಾಗುತ್ತವೆ.",
+		"topic": "seasons"
+	}
+]
 # Which exhibit each riddle belongs to. A wrong answer offers a one-tap route
 # back to the exact lesson that explains it — assessment that closes the loop.
 const QUIZ_TOPICS := [
@@ -262,11 +366,30 @@ func _render_intro() -> void:
 
 	var row: BoxContainer = UI.vbox(8) if compact else UI.hbox(14)
 	content_box.add_child(row)
-	var start := UI.button(G.t("Start the riddles   ›", "ಒಗಟು ಶುರು ಮಾಡಿ   ›"), true, 17)
-	start.custom_minimum_size = Vector2(0 if compact else 240, 46)
+	var start_c4 := UI.button(G.t("Class 4 Exam Prep (10 Qs)  ›", "4ನೇ ತರಗತಿ ಪರೀಕ್ಷೆ (10 ಪ್ರಶ್ನೆಗಳು)  ›"), true, 16)
+	start_c4.custom_minimum_size = Vector2(0 if compact else 280, 46)
+	start_c4.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_BEGIN
+	start_c4.pressed.connect(func():
+		Sfx.play("lantern")
+		class4_mode = true
+		questions = CLASS4_EXAM
+		started = true
+		index = 0
+		score = 0
+		wrong.clear()
+		answers.clear()
+		answered = false
+		chosen = -1
+		_shuffle_gen += 1
+		_render())
+	row.add_child(start_c4)
+	var start := UI.ghost_button(G.t("All 14 Sky Riddles  ›", "ಎಲ್ಲಾ 14 ಒಗಟುಗಳು  ›"), 15)
+	start.custom_minimum_size = Vector2(0 if compact else 220, 46)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_BEGIN
 	start.pressed.connect(func():
 		Sfx.play("lantern")
+		class4_mode = false
+		questions = G.content.get("quiz", [])
 		started = true
 		index = 0
 		score = 0
@@ -277,14 +400,16 @@ func _render_intro() -> void:
 		_shuffle_gen += 1
 		_render())
 	row.add_child(start)
+	var links_row := UI.hbox(10)
+	content_box.add_child(links_row)
 	var shadows_btn := UI.link_button(G.t("SUN & SHADOWS (CLASS 4)", "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು"), 10)
 	shadows_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	shadows_btn.pressed.connect(func(): Router.go("res://scenes/DayShadowLab.tscn"))
-	row.add_child(shadows_btn)
+	links_row.add_child(shadows_btn)
 	var lesson := UI.link_button(G.t("READ LESSON" if compact else "READ THE LESSON FIRST", "ಮೊದಲು ಪಾಠ ಓದಿ"), 10)
 	lesson.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lesson.pressed.connect(func(): G.show_briefing("quiz"))
-	row.add_child(lesson)
+	links_row.add_child(lesson)
 
 func _render_question() -> void:
 	if index >= questions.size():
@@ -293,12 +418,13 @@ func _render_question() -> void:
 	var q: Dictionary = questions[index]
 	var head := UI.hbox(8)
 	content_box.add_child(head)
-	head.add_child(UI.micro("QUESTION %02d" % (index + 1), Color(G.GOLD, 0.9), 9))
+	head.add_child(UI.micro(G.t("QUESTION %02d" % (index + 1), "ಪ್ರಶ್ನೆ %02d" % (index + 1)), Color(G.GOLD, 0.9), 9))
 	head.add_child(UI.spacer())
-	head.add_child(UI.micro("%d CORRECT" % score, Color(G.MUTED, 0.8), 8))
+	head.add_child(UI.micro(G.t("%d CORRECT" % score, "%d ಸರಿ" % score), Color(G.MUTED, 0.8), 8))
 	content_box.add_child(_segments(index, questions.size(), index))
 
-	var ql := UI.heading(str(q.get("q", "")), 30 if not UI.is_compact() else 24)
+	var q_text := str(q.get("q_kn", q.get("q", ""))) if (G.lang == "kn" and q.has("q_kn")) else str(q.get("q", ""))
+	var ql := UI.heading(q_text, 26 if (G.lang == "kn" or UI.is_compact()) else 30)
 	content_box.add_child(ql)
 	var gap_q := Control.new()
 	gap_q.custom_minimum_size = Vector2(0, 3)
@@ -307,7 +433,7 @@ func _render_question() -> void:
 	content_box.add_child(UI.rule(Color(G.GOLD, 0.18), 1))
 
 	var letters := ["A", "B", "C", "D"]
-	var options: Array = q.get("options", [])
+	var options: Array = q.get("options_kn", q.get("options", [])) if (G.lang == "kn" and q.has("options_kn")) else q.get("options", [])
 	if _order_index != index or _order_gen != _shuffle_gen or _order.size() != options.size():
 		_order.clear()
 		for i in options.size():
@@ -373,9 +499,10 @@ func _render_question() -> void:
 		content_box.add_child(verdict_box)
 		var vv := UI.vbox(5)
 		verdict_box.add_child(vv)
-		vv.add_child(UI.label("That's right." if correct else "Not quite — here is the idea.", 16, G.TEAL if correct else G.ROSE, "body_med"))
-		vv.add_child(UI.rich(str(q.get("why", "")), 15, G.CREAM))
-		var next := UI.button("Final score   ›" if index >= questions.size() - 1 else "Next riddle   ›", true, 16)
+		vv.add_child(UI.label(G.t("That's right.", "ಸರಿಯಾಗಿದೆ!") if correct else G.t("Not quite — here is the idea.", "ಇನ್ನೂ ಸರಿಯಲ್ಲ — ವಿವರಣೆ ನೋಡಿ."), 16, G.TEAL if correct else G.ROSE, "body_med"))
+		var why_text := str(q.get("why_kn", q.get("why", ""))) if (G.lang == "kn" and q.has("why_kn")) else str(q.get("why", ""))
+		vv.add_child(UI.rich(why_text, 15, G.CREAM))
+		var next := UI.button(G.t("Final score   ›", "ಅಂತಿಮ ಅಂಕ   ›") if index >= questions.size() - 1 else G.t("Next question   ›", "ಮುಂದಿನ ಪ್ರಶ್ನೆ   ›"), true, 16)
 		next.custom_minimum_size = Vector2(210, 44)
 		next.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		next.pressed.connect(_next)
@@ -407,19 +534,21 @@ func _choose(i: int) -> void:
 	answered = true
 	chosen = i
 	var q: Dictionary = questions[index]
-	var opts: Array = q.get("options", [])
+	var opts: Array = q.get("options_kn", q.get("options", [])) if (G.lang == "kn" and q.has("options_kn")) else q.get("options", [])
 	var correct_original := int(q.get("answer", -1))
 	var picked_original := int(_order[i]) if i >= 0 and i < _order.size() else -1
 	var picked_text := str(opts[picked_original]) if picked_original >= 0 and picked_original < opts.size() else ""
 	var correct_text := str(opts[correct_original]) if correct_original >= 0 and correct_original < opts.size() else ""
-	var topic := str(QUIZ_TOPICS[index]) if index < QUIZ_TOPICS.size() else ""
+	var topic := str(q.get("topic", QUIZ_TOPICS[index] if index < QUIZ_TOPICS.size() else ""))
+	var q_txt := str(q.get("q_kn", q.get("q", ""))) if (G.lang == "kn" and q.has("q_kn")) else str(q.get("q", ""))
+	var w_txt := str(q.get("why_kn", q.get("why", ""))) if (G.lang == "kn" and q.has("why_kn")) else str(q.get("why", ""))
 	answers.append({
 		"n": index + 1,
-		"q": str(q.get("q", "")),
+		"q": q_txt,
 		"chosen": picked_text,
 		"correct": correct_text,
 		"ok": picked_original == correct_original,
-		"why": str(q.get("why", "")),
+		"why": w_txt,
 		"topic": topic,
 	})
 	if picked_original == correct_original:
@@ -430,9 +559,9 @@ func _choose(i: int) -> void:
 		Sfx.play("soft_error")
 		Juice.stamp("NOT QUITE — READ ON", G.VERMILION, G.CREAM)
 		wrong.append({
-			"q": str(q.get("q", "")),
+			"q": q_txt,
 			"answer": correct_text,
-			"why": str(q.get("why", "")),
+			"why": w_txt,
 			"topic": topic,
 		})
 	_render()
