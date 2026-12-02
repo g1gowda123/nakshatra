@@ -417,10 +417,10 @@ static func button(text: String, primary: bool = false, size: int = 19) -> Butto
 	normal.border_color = Design.INK if primary else Design.BEZEL_EDGE
 	normal.set_border_width_all(3)
 	normal.set_corner_radius_all(Design.BUTTON_RADIUS)
-	normal.content_margin_left = 26
-	normal.content_margin_right = 26
-	normal.content_margin_top = 14
-	normal.content_margin_bottom = 14
+	normal.content_margin_left = 16 if is_compact() else 26
+	normal.content_margin_right = 16 if is_compact() else 26
+	normal.content_margin_top = 12 if is_compact() else 14
+	normal.content_margin_bottom = 12 if is_compact() else 14
 	normal.shadow_color = Color(0, 0, 0, 0.42)
 	normal.shadow_size = Design.SHADOW_SIZE
 	normal.shadow_offset = Design.SHADOW_OFFSET
@@ -504,8 +504,8 @@ static func ghost_button(text: String, size: int = 17) -> Button:
 	sb.border_color = Color(Design.CREAM, 0.46)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(Design.CORNER_RADIUS)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
+	sb.content_margin_left = 10 if is_compact() else 16
+	sb.content_margin_right = 10 if is_compact() else 16
 	sb.content_margin_top = 9
 	sb.content_margin_bottom = 9
 	var hover := sb.duplicate() as StyleBoxFlat
@@ -534,15 +534,26 @@ static func link_button(text: String, size: int = 11, color: Color = Design.CREA
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_font_override("font", tracked_font("mono", 1))
-	b.add_theme_color_override("font_color", Color(color, 0.84))
+	b.add_theme_color_override("font_color", Color(color, 0.90))
 	b.add_theme_color_override("font_hover_color", Design.PHOSPHOR)
 	b.add_theme_color_override("font_pressed_color", Design.GOLD)
-	b.custom_minimum_size = Vector2(44, 44) if is_compact() else Vector2(0, 30)
+	var glyph_only := text.strip_edges().length() <= 2
+	b.custom_minimum_size = Vector2(40, 40) if glyph_only else (Vector2(44, 38) if is_compact() else Vector2(0, 32))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var empty := StyleBoxEmpty.new()
-	b.add_theme_stylebox_override("normal", empty)
-	b.add_theme_stylebox_override("hover", empty)
-	b.add_theme_stylebox_override("pressed", empty)
+	var pad_x := 6 if glyph_only else (11 if is_compact() else 14)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(Design.BEZEL, 0.42)
+	normal.border_color = Color(Design.BEZEL_EDGE, 0.0)
+	normal.set_corner_radius_all(Design.CORNER_RADIUS)
+	normal.content_margin_left = pad_x
+	normal.content_margin_right = pad_x
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(Design.BEZEL, 0.78)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", hover)
 	b.add_theme_stylebox_override("focus", focus_ring())
 	return b
 
@@ -621,12 +632,12 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 	top_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(top_pad)
 
-	var row := hbox(14)
+	var row := hbox(14 if not compact else 8)
 	wrap.add_child(row)
 
-	var back := link_button("‹" + ("   " + back_label if back_label != "" and not compact else ("  LAB" if compact else "")), 11)
+	var back := link_button("‹" if compact else "‹" + ("   " + back_label if back_label != "" else ""), 11)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.custom_minimum_size = Vector2(56, 44) if compact else Vector2(0, 32)
+	back.custom_minimum_size = Vector2(40, 40) if compact else Vector2(0, 32)
 	if back_route != "":
 		back.pressed.connect(func():
 			Sfx.play("click")
@@ -644,9 +655,12 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(tv)
-	var t := heading(title, 22 if compact else 24)
+	var t := heading(title, 16 if compact else 24)
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.clip_text = true
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.custom_minimum_size = Vector2(0, 0)
 	tv.add_child(t)
 	if subtitle != "" and not compact:
 		tv.add_child(micro(subtitle, Color(G.MUTED, 0.95), 9))
@@ -698,12 +712,17 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 
 	for a in actions:
 		var d: Dictionary = a
-		var b := link_button(str(d.get("text", "")), 11)
+		var b := link_button(str(d.get("text", "")), 10 if compact else 11)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.custom_minimum_size = Vector2(0, 32)
+		b.custom_minimum_size = Vector2(0, 36 if compact else 32)
 		if d.has("fn"):
 			b.pressed.connect(d["fn"])
 		row.add_child(b)
+
+	var edge := Control.new()
+	edge.custom_minimum_size = Vector2(8, 0)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(edge)
 
 	wrap.add_child(rule(Color(Design.PHOSPHOR, 0.22), 1))
 	return wrap

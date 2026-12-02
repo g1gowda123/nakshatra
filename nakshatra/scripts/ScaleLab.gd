@@ -413,13 +413,13 @@ func _fill_panel() -> void:
 	v.add_child(UI.divider())
 
 	fact_title = UI.label("Tap a planet", 22, G.CREAM, "serif")
-	fact_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	fact_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(fact_title)
 	fact_body = UI.rich("The orrery is a diagram, not a photograph: planet sizes and orbit spacing are compressed so they can share a screen. Use the Scale and Sizes buttons for the honest numbers.", 13, G.MUTED)
 	v.add_child(fact_body)
 
 	var chip_grid := GridContainer.new()
-	chip_grid.columns = 4
+	chip_grid.columns = 2 if UI.is_compact() else 4
 	chip_grid.add_theme_constant_override("h_separation", 4)
 	chip_grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(chip_grid)
@@ -433,15 +433,16 @@ func _fill_panel() -> void:
 
 	var tools := UI.hbox(6)
 	v.add_child(tools)
-	var scale := UI.ghost_button("Scale", 13)
+	var tool_fs := 11 if UI.is_compact() else 13
+	var scale := UI.ghost_button("Scale", tool_fs)
 	scale.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scale.pressed.connect(_show_scale)
 	tools.add_child(scale)
-	var sizes := UI.ghost_button("Sizes", 13)
+	var sizes := UI.ghost_button("Sizes", tool_fs)
 	sizes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sizes.pressed.connect(_show_sizes)
 	tools.add_child(sizes)
-	var data := UI.ghost_button("Data", 13)
+	var data := UI.ghost_button("Data", tool_fs)
 	data.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	data.pressed.connect(_show_data)
 	tools.add_child(data)

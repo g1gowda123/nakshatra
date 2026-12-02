@@ -265,7 +265,9 @@ func _bottom_panel() -> Control:
 	kan.name = "Kannada"
 	head.add_child(kan)
 
-	v.add_child(UI.micro("TAP THREE OF ITS STARS  ·  DRAG TO LOOK AROUND", Color(G.GOLD, 0.75), 8))
+	var tap_lbl := UI.micro("TAP 3 STARS  ·  DRAG TO LOOK" if UI.is_compact() else "TAP THREE OF ITS STARS  ·  DRAG TO LOOK AROUND", Color(G.GOLD, 0.75), 8)
+	tap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(tap_lbl)
 	hint_label = UI.label("", 13, G.MUTED)
 	if UI.is_compact():
 		hint_label.max_lines_visible = 5
@@ -278,12 +280,12 @@ func _bottom_panel() -> Control:
 	v.add_child(feedback_label)
 	var row := UI.hbox(8)
 	v.add_child(row)
-	var hint_btn := UI.ghost_button("Hint: show me 3 stars", 14)
+	var hint_btn := UI.ghost_button("Hint: 3 stars" if UI.is_compact() else "Hint: show me 3 stars", 12 if UI.is_compact() else 14)
 	hint_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_btn.pressed.connect(_show_hint)
 	row.add_child(hint_btn)
-	var reveal := UI.ghost_button("Pattern" if UI.is_compact() else "Draw the pattern", 14)
-	reveal.custom_minimum_size = Vector2(110 if UI.is_compact() else 190, 42)
+	var reveal := UI.ghost_button("Pattern" if UI.is_compact() else "Draw the pattern", 12 if UI.is_compact() else 14)
+	reveal.custom_minimum_size = Vector2(104 if UI.is_compact() else 190, 42)
 	reveal.pressed.connect(_reveal)
 	row.add_child(reveal)
 	next_btn = UI.button("Next constellation  ›", true, 16)

@@ -453,12 +453,10 @@ func _build_ui() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.add_child(col)
 
-	var top := _top_bar()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 18
-	top.offset_right = -18
-	top.offset_top = 48 if UI.is_compact() else 30
-	col.add_child(top)
+	var top_wrap := UI.margin(18, 18 if UI.is_compact() else 14, 18, 0)
+	top_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_wrap.add_child(_top_bar())
+	col.add_child(top_wrap)
 
 	var mid := Control.new()
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -475,7 +473,7 @@ func _top_bar() -> Control:
 	var row := UI.hbox(12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := UI.link_button("‹", 16, Color(G.CREAM, 0.72))
-	back.custom_minimum_size = Vector2(40, 38)
+	back.custom_minimum_size = Vector2(40, 40)
 	back.pressed.connect(func():
 		Sfx.play("click")
 		Router.go("res://scenes/Boot.tscn"))
@@ -691,9 +689,12 @@ func _node_button(id: String, index: int, center: Vector2, radius: float, node_s
 	b.add_theme_stylebox_override("focus", UI.focus_ring())
 
 	var icon := _node_icon(id)
-	icon.custom_minimum_size = Vector2(node_size * 0.68, node_size * 0.68)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var icon_pad := int(round(node_size * 0.16))
+	icon.offset_left = icon_pad
+	icon.offset_top = icon_pad
+	icon.offset_right = -icon_pad
+	icon.offset_bottom = -icon_pad
 	icon.modulate = Color(1.0, 1.0, 1.0, 1.0 if done else 0.82)
 	b.add_child(icon)
 

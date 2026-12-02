@@ -885,20 +885,20 @@ func _bullet_row(text: String) -> Control:
 
 
 func _title_size(text: String) -> int:
-	var size := 54
+	var size := 44
 	if _compact:
-		size = 36
+		size = 34
 	if UI.viewport_size().y < 520.0:
 		size = 28
 	if _portrait:
-		size = 31
+		size = 30
 	if text.length() > 46:
 		size -= 5
 	if text.length() > 62:
 		size -= 5
 	if text.length() > 78:
 		size -= 4
-	return clampi(size, 24, 58)
+	return clampi(size, 24, 52)
 
 
 func _update_dots() -> void:

@@ -390,7 +390,9 @@ func _fill_panel() -> void:
 	v.add_child(ts)
 
 	v.add_child(UI.divider())
-	v.add_child(UI.micro("YOUR VIEW FROM KARNATAKA (13°N)", Color(G.GOLD, 0.9), 8))
+	var view_lbl := UI.micro("VIEW FROM KARNATAKA (13°N)" if UI.is_compact() else "YOUR VIEW FROM KARNATAKA (13°N)", Color(G.GOLD, 0.9), 8)
+	view_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(view_lbl)
 	var day_row := UI.hbox(8)
 	v.add_child(day_row)
 	var dl := UI.label("Daylight", 12, G.MUTED)
@@ -442,7 +444,7 @@ func _fill_panel() -> void:
 
 	var tools := UI.hbox(6)
 	v.add_child(tools)
-	var reset := UI.ghost_button("Reset tilt to 23.4°", 12)
+	var reset := UI.ghost_button("Reset 23.4°" if UI.is_compact() else "Reset tilt to 23.4°", 12)
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.pressed.connect(func():
 		tilt = 23.4
@@ -450,7 +452,8 @@ func _fill_panel() -> void:
 		_update_positions()
 		_update_meters())
 	tools.add_child(reset)
-	var notilt := UI.ghost_button("No tilt at all", 12)
+	var notilt := UI.ghost_button("0° tilt" if UI.is_compact() else "No tilt at all", 12)
+	notilt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notilt.pressed.connect(func():
 		tilt = 0.0
 		ts.value = 0.0

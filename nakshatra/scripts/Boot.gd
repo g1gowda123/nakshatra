@@ -252,7 +252,7 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 	kannada.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(kannada)
 
-	var line := UI.label("A cassette-futurism sky lab for Classes 6 to 9.", 17 if not UI.is_compact() else 15, Color(Design.CREAM, 0.80), "body_med")
+	var line := UI.label("An interactive sky observatory for Classes 6 to 9.", 17 if not UI.is_compact() else 15, Color(Design.CREAM, 0.82), "body_med")
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.clip_text = false
@@ -267,20 +267,22 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 		Router.go("res://scenes/Lab.tscn"))
 	parent.add_child(begin)
 
-	var links := UI.hbox(14)
+	var compact := UI.is_compact()
+	var links := UI.hbox(8 if compact else 14)
 	links.alignment = BoxContainer.ALIGNMENT_CENTER
 	parent.add_child(links)
+	var lsize := 10 if compact else 12
 	for item in [["Seminar mode", "res://scenes/Seminar.tscn"], ["Sky Atlas", "res://scenes/Atlas.tscn"]]:
-		var link := UI.link_button(str(item[0]), 12, Color(Design.CREAM, 0.92))
+		var link := UI.link_button(str(item[0]), lsize, Color(Design.CREAM, 0.92))
 		var path := str(item[1])
 		link.pressed.connect(func():
 			Sfx.play("click")
 			Router.go(path))
 		links.add_child(link)
-		var sep := UI.label("·", 12, Color(G.MUTED, 0.55))
+		var sep := UI.label("·", lsize, Color(G.MUTED, 0.55))
 		sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		links.add_child(sep)
-	var story := UI.link_button("The Story", 12, Color(Design.CREAM, 0.92))
+	var story := UI.link_button("The Story", lsize, Color(Design.CREAM, 0.92))
 	story.pressed.connect(func():
 		Sfx.play("click")
 		_show_story())
