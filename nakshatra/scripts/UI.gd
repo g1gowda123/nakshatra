@@ -216,26 +216,37 @@ static func spacer(expand_h: bool = true, expand_v: bool = false) -> Control:
 	return c
 
 
+static func has_kannada(text: String) -> bool:
+	for i in text.length():
+		var cp := text.unicode_at(i)
+		if cp >= 0x0C80 and cp <= 0x0CFF:
+			return true
+	return false
+
+
 static func label(text: String, size: int = 18, color: Color = Design.CREAM, font_kind: String = "body") -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	match font_kind:
-		"display":
-			l.add_theme_font_override("font", display_font())
-		"serif":
-			l.add_theme_font_override("font", serif_font())
-		"body_med":
-			l.add_theme_font_override("font", body_med_font())
-		"kannada":
-			l.add_theme_font_override("font", kannada_font())
-		"mono":
-			l.add_theme_font_override("font", mono_font())
-			l.add_theme_constant_override("line_spacing", 4)
-			l.custom_minimum_size.y = int(float(size) * 1.6)
-		_:
-			l.add_theme_font_override("font", body_font())
+	if has_kannada(text) and font_kind in ["display", "serif", "mono", "body_med"]:
+		l.add_theme_font_override("font", body_med_font())
+	else:
+		match font_kind:
+			"display":
+				l.add_theme_font_override("font", display_font())
+			"serif":
+				l.add_theme_font_override("font", serif_font())
+			"body_med":
+				l.add_theme_font_override("font", body_med_font())
+			"kannada":
+				l.add_theme_font_override("font", kannada_font())
+			"mono":
+				l.add_theme_font_override("font", mono_font())
+				l.add_theme_constant_override("line_spacing", 4)
+				l.custom_minimum_size.y = int(float(size) * 1.6)
+			_:
+				l.add_theme_font_override("font", body_font())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -243,16 +254,20 @@ static func label(text: String, size: int = 18, color: Color = Design.CREAM, fon
 
 
 static func micro(text: String, color: Color = Design.PHOSPHOR, size: int = 11) -> Label:
-	var l := label(text.to_upper(), size, color, "mono")
+	var has_kn := has_kannada(text)
+	var l := label(text if has_kn else text.to_upper(), size, color, "body_med" if has_kn else "mono")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.add_theme_font_override("font", tracked_font("mono", 1))
+	if not has_kn:
+		l.add_theme_font_override("font", tracked_font("mono", 1))
 	return l
 
 
 static func tracked(text: String, size: int, color: Color, tracking: int) -> Label:
-	var l := label(text, size, color, "mono")
+	var has_kn := has_kannada(text)
+	var l := label(text, size, color, "body_med" if has_kn else "mono")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.add_theme_font_override("font", tracked_font("mono", tracking))
+	if not has_kn:
+		l.add_theme_font_override("font", tracked_font("mono", tracking))
 	return l
 
 
@@ -408,7 +423,7 @@ static func button(text: String, primary: bool = false, size: int = 19) -> Butto
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", maxi(15, size - 2))
-	b.add_theme_font_override("font", display_font())
+	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
 	b.custom_minimum_size = Vector2(0, 52)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
@@ -458,7 +473,7 @@ static func ink_button(text: String, primary: bool = true, size: int = 16) -> Bu
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", maxi(14, size - 2))
-	b.add_theme_font_override("font", display_font())
+	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
 	b.custom_minimum_size = Vector2(0, 48)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var normal := StyleBoxFlat.new()
@@ -493,10 +508,10 @@ static func ink_button(text: String, primary: bool = true, size: int = 16) -> Bu
 
 static func ghost_button(text: String, size: int = 17) -> Button:
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
-	b.text = text.to_upper()
+	b.text = text if has_kannada(text) else text.to_upper()
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", maxi(13, size - 3))
-	b.add_theme_font_override("font", display_font())
+	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
 	b.custom_minimum_size = Vector2(0, 46 if is_compact() else 42)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var sb := StyleBoxFlat.new()
@@ -533,7 +548,7 @@ static func link_button(text: String, size: int = 11, color: Color = Design.CREA
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_font_override("font", tracked_font("mono", 1))
+	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else tracked_font("mono", 1))
 	b.add_theme_color_override("font_color", Color(color, 0.90))
 	b.add_theme_color_override("font_hover_color", Design.PHOSPHOR)
 	b.add_theme_color_override("font_pressed_color", Design.GOLD)
@@ -635,7 +650,8 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 	var row := hbox(14 if not compact else 8)
 	wrap.add_child(row)
 
-	var back := link_button("‹" if compact else "‹" + ("   " + back_label if back_label != "" else ""), 11)
+	var back_text := G.tr_ui(back_label) if back_label != "" else ""
+	var back := link_button("‹" if compact else "‹" + ("   " + back_text if back_text != "" else ""), 11)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size = Vector2(40, 40) if compact else Vector2(0, 32)
 	if back_route != "":
@@ -712,12 +728,23 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 
 	for a in actions:
 		var d: Dictionary = a
-		var b := link_button(str(d.get("text", "")), 10 if compact else 11)
+		var act_text := G.tr_ui(str(d.get("text", "")))
+		var b := link_button(act_text, 10 if compact else 11)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size = Vector2(0, 36 if compact else 32)
 		if d.has("fn"):
 			b.pressed.connect(d["fn"])
 		row.add_child(b)
+
+	if not compact or actions.size() <= 1:
+		var lang_btn := link_button("ಕನ್ನಡ" if G.lang == "en" else "EN", 11 if not compact else 10, Design.PHOSPHOR)
+		lang_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lang_btn.custom_minimum_size = Vector2(0, 36 if compact else 32)
+		lang_btn.tooltip_text = "Switch between English and Kannada / ಕನ್ನಡ"
+		lang_btn.pressed.connect(func():
+			Sfx.play("click")
+			G.toggle_lang())
+		row.add_child(lang_btn)
 
 	var edge := Control.new()
 	edge.custom_minimum_size = Vector2(8, 0)
@@ -841,9 +868,10 @@ static func _juice_to(b: Control, target: Vector2, rot: float, dur: float) -> vo
 		return
 	if b.size.x > 1.0:
 		b.pivot_offset = b.size * 0.5
-	var old = b.get_meta("_juice_tw", null)
-	if old is Tween:
-		old.kill()
+	if b.has_meta("_juice_tw"):
+		var old = b.get_meta("_juice_tw")
+		if old is Tween:
+			old.kill()
 	var tw := b.create_tween().set_parallel(true)
 	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(b, "scale", target, dur)

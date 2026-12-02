@@ -39,6 +39,7 @@ var lang: String = "en"          # "en" or "kn"
 var story_seen: bool = false
 var player_name: String = ""
 var sound_on: bool = true
+var crt_on: bool = true
 var reduced_motion: bool = false
 var briefing_seen: Dictionary = {}
 var pending_guide := false
@@ -201,6 +202,44 @@ func set_lang(value: String) -> void:
 	language_changed.emit()
 
 
+func toggle_lang() -> void:
+	set_lang("kn" if lang == "en" else "en")
+
+
+func set_crt(value: bool) -> void:
+	crt_on = value
+	save_game()
+	if Crt:
+		Crt.apply_setting()
+
+
+## Lightweight dictionary used by scenes/widgets when translating common UI labels into Kannada.
+const KN_COMMON := {
+	"THE SKY LAB": "ಆಕಾಶ ಪ್ರಯೋಗಾಲಯ",
+	"The Sky Lab": "ಆಕಾಶ ಪ್ರಯೋಗಾಲಯ",
+	"LESSON": "ಪಾಠ",
+	"SKY ATLAS": "ನಕ್ಷತ್ರ ನಕ್ಷೆ",
+	"ECLIPSES": "ಗ್ರಹಣಗಳು",
+	"PLANETS": "ಗ್ರಹಗಳು",
+	"SOLAR": "ಸೌರ",
+	"LUNAR": "ಚಂದ್ರ",
+	"HINT": "ಸುಳಿವು",
+	"Hint": "ಸುಳಿವು",
+	"Check": "ಪರಿಶೀಲಿಸಿ",
+	"Close": "ಮುಚ್ಚು",
+	"CLOSE": "ಮುಚ್ಚು",
+	"Sound on": "ಧ್ವನಿ ಆನ್",
+	"Sound off": "ಧ್ವನಿ ಆಫ್",
+	"MENU": "ಮೆನು",
+}
+
+
+func tr_ui(en_text: String) -> String:
+	if lang != "kn":
+		return en_text
+	return KN_COMMON.get(en_text, en_text)
+
+
 func complete(id: String) -> void:
 	if not visited.get(id, false):
 		visited[id] = true
@@ -272,6 +311,7 @@ func save_game() -> void:
 		"story_seen": story_seen,
 		"name": player_name,
 		"sound": sound_on,
+		"crt_on": crt_on,
 		"reduced_motion": reduced_motion,
 		"seminar_index": seminar_index,
 		"seminar_elapsed": seminar_elapsed,
@@ -302,6 +342,7 @@ func load_game() -> void:
 	story_seen = bool(parsed.get("story_seen", false))
 	player_name = str(parsed.get("name", ""))
 	sound_on = bool(parsed.get("sound", true))
+	crt_on = bool(parsed.get("crt_on", true))
 	reduced_motion = bool(parsed.get("reduced_motion", false))
 	seminar_index = int(parsed.get("seminar_index", 0))
 	seminar_elapsed = float(parsed.get("seminar_elapsed", 0.0))

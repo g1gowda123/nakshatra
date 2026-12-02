@@ -53,12 +53,17 @@ func _ready() -> void:
 	sb2.set_corner_radius_all(2)
 	_hairline.add_theme_stylebox_override("panel", sb2)
 	add_child(_hairline)
-	if G.reduced_motion:
-		set_reduced_motion(true)
+	apply_setting()
+
+
+func apply_setting() -> void:
+	_scan.visible = G.crt_on and not G.reduced_motion
+	_bezel.visible = true
+	_hairline.visible = true
 
 
 func set_reduced_motion(reduced: bool) -> void:
 	# Keep the language, lose the motion-heavy part of the tube.
-	_scan.visible = not reduced
+	_scan.visible = G.crt_on and not reduced
 	_bezel.visible = true
 	_hairline.visible = true

@@ -45,6 +45,7 @@ const MONTHS := ["January", "February", "March", "April", "May", "June", "July",
 func _ready() -> void:
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_on_language_changed)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "seasons")
@@ -325,7 +326,7 @@ func _top_bar() -> Control:
 	var acts: Array = [{"text": "LESSON", "fn": func(): _show_learn()}]
 	if not UI.is_compact():
 		acts.append({"text": "SKY ATLAS", "fn": func(): Router.go("res://scenes/Atlas.tscn")})
-	return UI.app_bar("The Turning Year", "SEASONS & TILT  ·  A MOVING EARTH", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
+	return UI.app_bar(G.t("The Turning Year", "ತಿರುಗುವ ವರ್ಷ"), G.t("SEASONS & TILT  ·  A MOVING EARTH", "ಋತುಗಳು ಮತ್ತು ಅಕ್ಷದ ಓರೆ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
 
 
 func _fill_panel() -> void:
@@ -433,18 +434,25 @@ func _fill_panel() -> void:
 	alt_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	alt_row.add_child(alt_label)
 
-	check_btn = UI.button("Check this month", true, 16)
+	var act_row := UI.hbox(6)
+	v.add_child(act_row)
+	var hint_btn := UI.ghost_button(G.t("Hint", "ಸುಳಿವು"), 13)
+	hint_btn.custom_minimum_size = Vector2(86, 46)
+	hint_btn.pressed.connect(_show_season_hint)
+	act_row.add_child(hint_btn)
+	check_btn = UI.button(G.t("Check this month", "ಪರಿಶೀಲಿಸಿ"), true, 16)
+	check_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	check_btn.custom_minimum_size = Vector2(0, 46)
 	check_btn.pressed.connect(_check)
-	v.add_child(check_btn)
-	next_btn = UI.button("Next riddle  ›", true, 16)
+	act_row.add_child(check_btn)
+	next_btn = UI.button(G.t("Next riddle  ›", "ಮುಂದಿನ ಪ್ರಶ್ನೆ  ›"), true, 16)
 	next_btn.visible = false
 	next_btn.pressed.connect(_advance)
 	v.add_child(next_btn)
 
 	var tools := UI.hbox(6)
 	v.add_child(tools)
-	var reset := UI.ghost_button("Reset 23.4°" if UI.is_compact() else "Reset tilt to 23.4°", 12)
+	var reset := UI.ghost_button(G.t("Reset 23.4°" if UI.is_compact() else "Reset tilt to 23.4°", "23.4° ಓರೆ"), 12)
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.pressed.connect(func():
 		tilt = 23.4
@@ -452,7 +460,7 @@ func _fill_panel() -> void:
 		_update_positions()
 		_update_meters())
 	tools.add_child(reset)
-	var notilt := UI.ghost_button("0° tilt" if UI.is_compact() else "No tilt at all", 12)
+	var notilt := UI.ghost_button(G.t("0° tilt" if UI.is_compact() else "No tilt at all", "0° ಓರೆ ಇಲ್ಲ"), 12)
 	notilt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notilt.pressed.connect(func():
 		tilt = 0.0
@@ -501,9 +509,17 @@ func _update_meters() -> void:
 		month_label.text = MONTHS[int(clampf(round(month) - 1.0, 0.0, 11.0))]
 	if dist_label:
 		var d := 149.6 - 2.5 * cos(TAU * (month - 1.0) / 12.0)
-		dist_label.text = "%.1f million km from the Sun" % d
+		var dec_deg := rad_to_deg(_declination())
+		var lean := G.t("Axis side-on (equal day & night)", "ಅಕ್ಷ ಬದಿಯಲ್ಲಿದೆ (ಸಮ ಹಗಲು ರಾತ್ರಿ)")
+		if tilt < 1.0:
+			lean = G.t("0° tilt: every day ~12 h everywhere!", "0° ಓರೆ: ಎಲ್ಲಾ ಕಡೆ ~12 ಗಂ ಹಗಲು!")
+		elif dec_deg > 10.0:
+			lean = G.t("North pole leans TOWARD Sun (long days)", "ಉತ್ತರ ಧ್ರುವ ಸೂರ್ಯನ ಕಡೆಗೆ (ದೀರ್ಘ ಹಗಲು)")
+		elif dec_deg < -10.0:
+			lean = G.t("North pole leans AWAY from Sun (short days)", "ಉತ್ತರ ಧ್ರುವ ಸೂರ್ಯನಿಂದ ದೂರ (ಚಿಕ್ಕ ಹಗಲು)")
+		dist_label.text = "%.1f M km  ·  %s" % [d, lean]
 	if tilt_label:
-		tilt_label.text = "Axial tilt: %.1f°" % tilt
+		tilt_label.text = G.t("Axial tilt: %.1f°  ·  1 orbit = 365 days" % tilt, "ಅಕ್ಷದ ಓರೆ: %.1f°  ·  1 ಪರಿಭ್ರಮಣ = 365 ದಿನ" % tilt)
 	if day_bar:
 		day_bar.value = _day_hours()
 		day_label.text = "%.1f h" % _day_hours()
@@ -605,6 +621,24 @@ func _process(delta: float) -> void:
 		earth_spin.rotation.y += delta * 0.16
 	if current_mark:
 		current_mark.rotation.y += delta * 0.4
+
+
+func _show_season_hint() -> void:
+	var challenges: Array = G.content.get("seasons", {}).get("challenges", [])
+	if challenge_index >= challenges.size():
+		return
+	var id := str(challenges[challenge_index].get("id", ""))
+	feedback.add_theme_color_override("font_color", G.GOLD)
+	match id:
+		"june": feedback.text = G.t("Hint: Move month to June (6) with 23.4° tilt to see the longest day!", "ಸುಳಿವು: ತಿಂಗಳನ್ನು ಜೂನ್ (6) ಗೆ ತನ್ನಿ!")
+		"december": feedback.text = G.t("Hint: Move month to December (12) — shortest day & lowest noon Sun!", "ಸುಳಿವು: ತಿಂಗಳನ್ನು ಡಿಸೆಂಬರ್ (12) ಗೆ ತನ್ನಿ!")
+		"equinox": feedback.text = G.t("Hint: Try March (3) or September (9) — 12 hours day, 12 hours night!", "ಸುಳಿವು: ಮಾರ್ಚ್ (3) ಅಥವಾ ಸೆಪ್ಟೆಂಬರ್ (9) ಪ್ರಯತ್ನಿಸಿ!")
+		"notilt": feedback.text = G.t("Hint: Press 'No tilt at all' (0°) and set month to June (6)!", "ಸುಳಿವು: '0° ಓರೆ ಇಲ್ಲ' ಒತ್ತಿ ಮತ್ತು ಜೂನ್ (6) ಆಯ್ಕೆ ಮಾಡಿ!")
+	Sfx.play("chime")
+
+
+func _on_language_changed() -> void:
+	_build_ui()
 
 
 func _on_resize() -> void:

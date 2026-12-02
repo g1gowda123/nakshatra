@@ -55,6 +55,9 @@ func _check_debug_route() -> void:
 				var cid := a.get_slice("=", 1)
 				G.visited[cid] = true
 				G.last_completed = cid
+			elif a.begins_with("--lang="):
+				G.lang = a.get_slice("=", 1)
+				_build_ui()
 			elif not a.begins_with("--"):
 				scene_key = str(a)
 	var routes := {
@@ -62,7 +65,7 @@ func _check_debug_route() -> void:
 		"stars": "res://scenes/StarLab.tscn", "scale": "res://scenes/ScaleLab.tscn",
 		"seasons": "res://scenes/SeasonLab.tscn", "flares": "res://scenes/SolarLab.tscn",
 		"blackhole": "res://scenes/BlackHoleLab.tscn", "quiz": "res://scenes/QuizLab.tscn",
-		"eclipse": "res://scenes/EclipseLab.tscn",
+		"eclipse": "res://scenes/EclipseLab.tscn", "shadows": "res://scenes/DayShadowLab.tscn",
 		"atlas": "res://scenes/Atlas.tscn", "finale": "res://scenes/Finale.tscn",
 		"seminar": "res://scenes/Seminar.tscn", "present": "res://scenes/Seminar.tscn",
 	}
@@ -214,10 +217,8 @@ func _top_bar() -> Control:
 	row.add_child(UI.brand_mark(24))
 
 	row.add_child(UI.spacer())
-	var lang := UI.link_button("ಕನ್ನಡ" if G.lang == "en" else "English", 15)
-	lang.custom_minimum_size = Vector2(96, 34)
-	if G.lang == "kn":
-		lang.add_theme_font_override("font", UI.body_med_font())
+	var lang := UI.link_button("ಕನ್ನಡ" if G.lang == "en" else "English", 14)
+	lang.custom_minimum_size = Vector2(92, 34)
 	lang.pressed.connect(func():
 		Sfx.play("click")
 		G.set_lang("kn" if G.lang == "en" else "en"))
@@ -227,7 +228,10 @@ func _top_bar() -> Control:
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(dot)
 
-	var snd := UI.link_button("Sound on" if G.sound_on else "Sound off", 13)
+	var snd := UI.link_button(
+		G.t("Sound on", "ಧ್ವನಿ ಆನ್") if G.sound_on else G.t("Sound off", "ಧ್ವನಿ ಆಫ್"),
+		13
+	)
 	snd.pressed.connect(func():
 		G.sound_on = not G.sound_on
 		G.save_game()
@@ -243,23 +247,28 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 	deck.custom_minimum_size = Vector2(280, 150) if not UI.is_compact() else Vector2(230, 130)
 	deck.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(deck)
-	var title := UI.label("Nakshatra", title_size, G.CREAM, "display")
+	var title := UI.label(G.t("Nakshatra", "ನಕ್ಷತ್ರ"), title_size, G.CREAM, "display")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	parent.add_child(title)
 
-	var kannada := UI.label("ನಕ್ಷತ್ರ  ·  ಆಕಾಶ ನೇಯುವವರು", 15, Color(G.CREAM, 0.72), "kannada")
+	var kannada := UI.label("ನಕ್ಷತ್ರ  ·  ಆಕಾಶ ನೇಯುವವರು" if G.lang == "en" else "Nakshatra  ·  The Sky Weavers", 15, Color(G.CREAM, 0.72), "kannada" if G.lang == "en" else "body_med")
 	kannada.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(kannada)
 
-	var line := UI.label("An interactive sky observatory for Classes 6 to 9.", 17 if not UI.is_compact() else 15, Color(Design.CREAM, 0.82), "body_med")
+	var line := UI.label(
+		G.t("An interactive sky observatory for Class 4 & curious minds.", "4ನೇ ತರಗತಿ ಮತ್ತು ಆಕಾಶ ಪ್ರೇಮಿಗಳಿಗಾಗಿ ಸರಳ ಆಕಾಶ ಪ್ರಯೋಗಾಲಯ."),
+		17 if not UI.is_compact() else 14,
+		Color(Design.CREAM, 0.82),
+		"body_med"
+	)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.autowrap_mode = TextServer.AUTOWRAP_OFF
-	line.clip_text = false
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(minf(480.0, UI.viewport_size().x - 48.0), 0)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(line)
 
-	var begin := UI.button("Begin the night", true, 20)
+	var begin := UI.button(G.t("Begin the night", "ಆಕಾಶ ನೋಡೋಣ"), true, 20)
 	begin.custom_minimum_size = Vector2(260, 52)
 	begin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	begin.pressed.connect(func():
@@ -272,7 +281,11 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 	links.alignment = BoxContainer.ALIGNMENT_CENTER
 	parent.add_child(links)
 	var lsize := 10 if compact else 12
-	for item in [["Seminar mode", "res://scenes/Seminar.tscn"], ["Sky Atlas", "res://scenes/Atlas.tscn"]]:
+	for item in [
+		[G.t("Sun & Shadows", "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು"), "res://scenes/DayShadowLab.tscn"],
+		[G.t("Sky Atlas", "ನಕ್ಷತ್ರ ನಕ್ಷೆ"), "res://scenes/Atlas.tscn"],
+		[G.t("Seminar", "ಪಾಠದ ಸ್ಲೈಡ್"), "res://scenes/Seminar.tscn"],
+	]:
 		var link := UI.link_button(str(item[0]), lsize, Color(Design.CREAM, 0.92))
 		var path := str(item[1])
 		link.pressed.connect(func():
@@ -282,7 +295,7 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 		var sep := UI.label("·", lsize, Color(G.MUTED, 0.55))
 		sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		links.add_child(sep)
-	var story := UI.link_button("The Story", lsize, Color(Design.CREAM, 0.92))
+	var story := UI.link_button(G.t("The Story", "ಕಥೆ"), lsize, Color(Design.CREAM, 0.92))
 	story.pressed.connect(func():
 		Sfx.play("click")
 		_show_story())
@@ -313,7 +326,7 @@ func _add_postcard(parent: Control, size: Vector2, rotate: bool) -> void:
 func _footer() -> Control:
 	var wrap := UI.vbox(9)
 	var row := UI.hbox(6)
-	var teacher := UI.link_button("FOR TEACHERS", 9)
+	var teacher := UI.link_button(G.t("FOR TEACHERS", "ಶಿಕ್ಷಕರಿಗೆ"), 9)
 	teacher.pressed.connect(func():
 		Sfx.play("click")
 		_show_teacher())
@@ -321,7 +334,7 @@ func _footer() -> Control:
 	var dot1 := UI.label("·", 11, Color(G.MUTED, 0.5))
 	dot1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(dot1)
-	var guide := UI.link_button("FIELD GUIDE", 9)
+	var guide := UI.link_button(G.t("FIELD GUIDE", "ಪದಕೋಶ"), 9)
 	guide.pressed.connect(func():
 		Sfx.play("click")
 		G.show_field_guide())
@@ -329,7 +342,7 @@ func _footer() -> Control:
 	var dot2 := UI.label("·", 11, Color(G.MUTED, 0.5))
 	dot2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(dot2)
-	var credits := UI.link_button("CREDITS", 9)
+	var credits := UI.link_button(G.t("CREDITS", "ಮಾಹಿತಿ"), 9)
 	credits.pressed.connect(func():
 		Sfx.play("click")
 		_show_credits())

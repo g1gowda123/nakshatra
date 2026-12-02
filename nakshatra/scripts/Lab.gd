@@ -470,7 +470,8 @@ func _build_ui() -> void:
 
 
 func _top_bar() -> Control:
-	var row := UI.hbox(12)
+	var compact := UI.is_compact()
+	var row := UI.hbox(8 if compact else 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := UI.link_button("‹", 16, Color(G.CREAM, 0.72))
 	back.custom_minimum_size = Vector2(40, 40)
@@ -480,7 +481,21 @@ func _top_bar() -> Control:
 	row.add_child(back)
 	row.add_child(UI.brand_mark(24))
 	row.add_child(UI.spacer())
-	var menu := UI.link_button("Menu", 11 if UI.is_compact() else 12, Color(G.CREAM, 0.76))
+	var shadows := UI.link_button(
+		G.t("SUN" if compact else "SUN & SHADOWS", "ಸೂರ್ಯ" if compact else "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು"),
+		10 if compact else 11,
+		Design.GOLD
+	)
+	shadows.pressed.connect(func():
+		Sfx.play("click")
+		Router.go("res://scenes/DayShadowLab.tscn"))
+	row.add_child(shadows)
+	var lang := UI.link_button("ಕನ್ನಡ" if G.lang == "en" else "EN", 10 if compact else 11, Design.PHOSPHOR)
+	lang.pressed.connect(func():
+		Sfx.play("click")
+		G.toggle_lang())
+	row.add_child(lang)
+	var menu := UI.link_button(G.t("Menu", "ಮೆನು"), 10 if compact else 12, Color(G.CREAM, 0.76))
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_END
 	menu.pressed.connect(func():
 		Sfx.play("click")
@@ -527,35 +542,46 @@ func _show_menu() -> void:
 	center.add_child(sheet)
 	var v := UI.vbox(9)
 	sheet.add_child(v)
-	v.add_child(UI.micro("NAKSHATRA  ·  MENU", Color("6f5228"), 9))
-	v.add_child(UI.heading("The Sky Lab", 27, G.INK))
+	v.add_child(UI.micro(G.t("NAKSHATRA  ·  MENU", "ನಕ್ಷತ್ರ  ·  ಮೆನು"), Color("6f5228"), 9))
+	v.add_child(UI.heading(G.t("The Sky Lab", "ಆಕಾಶ ಪ್ರಯೋಗಾಲಯ"), 27, G.INK))
 	v.add_child(UI.rule(Color(G.INK, 0.22), 1))
-	var present := UI.ink_button("Seminar mode", true, 15)
+	var shadows := UI.ink_button(G.t("Sun, Day & Shadows (Class 4)", "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು (4ನೇ ತರಗತಿ)"), true, 14)
+	shadows.pressed.connect(func():
+		overlay.queue_free()
+		Router.go("res://scenes/DayShadowLab.tscn"))
+	v.add_child(shadows)
+	var present := UI.ink_button(G.t("Seminar mode", "ತರಗತಿ ಸ್ಲೈಡ್"), false, 15)
 	present.pressed.connect(func():
 		overlay.queue_free()
 		_go_seminar())
 	v.add_child(present)
-	var atlas := UI.ink_button("Sky Atlas", false, 15)
+	var atlas := UI.ink_button(G.t("Sky Atlas", "ನಕ್ಷತ್ರ ನಕ್ಷೆ"), false, 15)
 	atlas.pressed.connect(func():
 		overlay.queue_free()
 		Router.go("res://scenes/Atlas.tscn"))
 	v.add_child(atlas)
-	var guide := UI.ink_button("Field Guide", false, 15)
+	var guide := UI.ink_button(G.t("Field Guide", "ಪದಕೋಶ"), false, 15)
 	guide.pressed.connect(func():
 		overlay.queue_free()
 		G.show_field_guide())
 	v.add_child(guide)
-	var story := UI.ink_button("The Story", false, 15)
+	var story := UI.ink_button(G.t("The Story", "ಕಥೆ"), false, 15)
 	story.pressed.connect(func():
 		overlay.queue_free()
 		_show_story())
 	v.add_child(story)
-	var lang := UI.ink_button("ಕನ್ನಡ  /  English", false, 15)
+	var lang := UI.ink_button("ಕನ್ನಡ  /  English  (" + ("ಕನ್ನಡ" if G.lang == "kn" else "EN") + ")", false, 14)
 	lang.pressed.connect(func():
 		overlay.queue_free()
-		G.set_lang("kn" if G.lang == "en" else "en"))
+		G.toggle_lang())
 	v.add_child(lang)
-	var snd := UI.ink_button("Sound: " + ("On" if G.sound_on else "Off"), false, 15)
+	var crt_btn := UI.ink_button(G.t("CRT look: ", "CRT ಪರದೆ: ") + (G.t("Subtle", "ಸೌಮ್ಯ") if G.crt_on else G.t("Off", "ಆಫ್")), false, 14)
+	crt_btn.pressed.connect(func():
+		G.set_crt(not G.crt_on)
+		overlay.queue_free()
+		_show_menu())
+	v.add_child(crt_btn)
+	var snd := UI.ink_button(G.t("Sound: ", "ಧ್ವನಿ: ") + (G.t("On", "ಆನ್") if G.sound_on else G.t("Off", "ಆಫ್")), false, 15)
 	snd.pressed.connect(func():
 		G.sound_on = not G.sound_on
 		G.save_game()
@@ -563,15 +589,17 @@ func _show_menu() -> void:
 		overlay.queue_free()
 		_show_menu())
 	v.add_child(snd)
-	var motion := UI.ink_button("Motion: " + ("Reduced" if G.reduced_motion else "Full"), false, 15)
+	var motion := UI.ink_button(G.t("Motion: ", "ಚಲನೆ: ") + (G.t("Reduced", "ಕಡಿಮೆ") if G.reduced_motion else G.t("Full", "ಪೂರ್ಣ")), false, 15)
 	motion.pressed.connect(func():
 		G.reduced_motion = not G.reduced_motion
 		G.save_game()
+		if Crt:
+			Crt.apply_setting()
 		overlay.queue_free()
 		_show_menu())
 	v.add_child(motion)
 	v.add_child(UI.rule(Color(G.INK, 0.15), 1))
-	var close := UI.ink_button("Close", true, 15)
+	var close := UI.ink_button(G.t("Close", "ಮುಚ್ಚು"), true, 15)
 	close.pressed.connect(func(): overlay.queue_free())
 	v.add_child(close)
 
@@ -631,7 +659,7 @@ func _star_wheel(mid: Control) -> void:
 	note_body.custom_minimum_size = Vector2(wheel_size * 0.52, 0)
 	pad.add_child(note_body)
 
-	var open := UI.button("Open", true, 15)
+	var open := UI.button(G.t("Open", "ತೆರೆಯಿರಿ"), true, 15)
 	open.custom_minimum_size = Vector2(132, 42)
 	open.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	open.pressed.connect(func():
@@ -713,8 +741,17 @@ func _note_update(id: String) -> void:
 		return
 	var info := G.module_info(id)
 	_selected_id = id
-	note_title.text = str(info.get("title", id))
-	note_body.text = str(info.get("prompt", info.get("blurb", "")))
+	var kn_t := str(info.get("kannada", ""))
+	if G.lang == "kn" and kn_t != "":
+		note_title.add_theme_font_override("font", UI.body_med_font())
+		note_title.text = kn_t
+		note_body.add_theme_font_override("font", UI.body_med_font())
+		note_body.text = "%s  ·  %s" % [str(info.get("title", id)), str(info.get("minutes", ""))]
+	else:
+		note_title.add_theme_font_override("font", UI.display_font())
+		note_title.text = str(info.get("title", id))
+		note_body.add_theme_font_override("font", UI.mono_font())
+		note_body.text = str(info.get("prompt", info.get("blurb", "")))
 	for key in _node_buttons:
 		var btn := _node_buttons[key] as Button
 		var sb := btn.get_theme_stylebox("normal") as StyleBoxFlat
@@ -740,7 +777,7 @@ func _hub_footer() -> Control:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var center := CenterContainer.new()
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fest := UI.button("The lantern festival", true, 15)
+	var fest := UI.button(G.t("The lantern festival", "ದೀಪೋತ್ಸವ"), true, 15)
 	fest.custom_minimum_size = Vector2(230, 46)
 	fest.pressed.connect(func():
 		Sfx.play("lantern")

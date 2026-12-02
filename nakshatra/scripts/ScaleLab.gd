@@ -34,6 +34,7 @@ func _ready() -> void:
 	planets = G.content.get("planets", [])
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_on_language_changed)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "scale")
@@ -384,7 +385,7 @@ func _top_bar() -> Control:
 	var acts: Array = [{"text": "LESSON", "fn": func(): _show_learn()}]
 	if not UI.is_compact():
 		acts.append({"text": "SKY ATLAS", "fn": func(): Router.go("res://scenes/Atlas.tscn")})
-	return UI.app_bar("The Long Road", "SOLAR SYSTEM SCALE  ·  A TRUE DISTANCE", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
+	return UI.app_bar(G.t("The Long Road", "ದೀರ್ಘ ದಾರಿ"), G.t("SOLAR SYSTEM SCALE  ·  A TRUE DISTANCE", "ಸೌರಮಂಡಲದ ದೂರ ಮತ್ತು ಗಾತ್ರ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
 
 
 func _fill_panel() -> void:
@@ -398,7 +399,7 @@ func _fill_panel() -> void:
 
 	var head := UI.hbox(8)
 	v.add_child(head)
-	var hk := UI.micro("SKY RIDDLES", Color(G.GOLD, 0.9), 8)
+	var hk := UI.micro(G.t("SOLAR SYSTEM RIDDLES", "ಸೌರಮಂಡಲ ಒಗಟುಗಳು"), Color(G.GOLD, 0.9), 8)
 	hk.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.add_child(hk)
 	head.add_child(UI.spacer())
@@ -407,9 +408,16 @@ func _fill_panel() -> void:
 
 	prompt_label = UI.label("", 14, G.CREAM)
 	v.add_child(prompt_label)
+	var hint_row := UI.hbox(6)
+	v.add_child(hint_row)
+	var hint_btn := UI.ghost_button(G.t("Hint", "ಸುಳಿವು"), 11)
+	hint_btn.custom_minimum_size = Vector2(78, 32)
+	hint_btn.pressed.connect(_show_scale_hint)
+	hint_row.add_child(hint_btn)
 	feedback_label = UI.label("", 12, G.GOLD)
 	feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(feedback_label)
+	feedback_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_row.add_child(feedback_label)
 	v.add_child(UI.divider())
 
 	fact_title = UI.label("Tap a planet", 22, G.CREAM, "serif")
@@ -425,7 +433,8 @@ func _fill_panel() -> void:
 	v.add_child(chip_grid)
 	chips = chip_grid
 	for i in planets.size():
-		var chip := UI.ghost_button(str(planets[i].get("name", "")), 11)
+		var chip_text := str(planets[i].get("kannada", "")) if G.lang == "kn" and str(planets[i].get("kannada", "")) != "" else str(planets[i].get("name", ""))
+		var chip := UI.ghost_button(chip_text, 11)
 		chip.custom_minimum_size = Vector2(0, 32)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.pressed.connect(func(): _select_planet(i, true))
@@ -434,25 +443,47 @@ func _fill_panel() -> void:
 	var tools := UI.hbox(6)
 	v.add_child(tools)
 	var tool_fs := 11 if UI.is_compact() else 13
-	var scale := UI.ghost_button("Scale", tool_fs)
+	var scale := UI.ghost_button(G.t("Scale", "ದೂರ"), tool_fs)
 	scale.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scale.pressed.connect(_show_scale)
 	tools.add_child(scale)
-	var sizes := UI.ghost_button("Sizes", tool_fs)
+	var sizes := UI.ghost_button(G.t("Sizes", "ಗಾತ್ರ"), tool_fs)
 	sizes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sizes.pressed.connect(_show_sizes)
 	tools.add_child(sizes)
-	var data := UI.ghost_button("Data", tool_fs)
+	var data := UI.ghost_button(G.t("Data", "ಮಾಹಿತಿ"), tool_fs)
 	data.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	data.pressed.connect(_show_data)
 	tools.add_child(data)
 
-	next_btn = UI.button("Next riddle  ›", true, 16)
+	next_btn = UI.button(G.t("Next riddle  ›", "ಮುಂದಿನ ಒಗಟು  ›"), true, 16)
 	next_btn.visible = false
 	next_btn.pressed.connect(_advance_riddle)
 	v.add_child(next_btn)
 
 	_update_panel()
+	_select_planet(selected if selected >= 0 else 2, false)
+
+
+func _on_language_changed() -> void:
+	_build_ui()
+
+
+func _show_scale_hint() -> void:
+	var rid: Array = G.content.get("scale_riddles", [])
+	if riddle_index >= rid.size():
+		return
+	var answer := str(rid[riddle_index].get("answer", ""))
+	var clue := ""
+	match answer:
+		"Venus": clue = G.t("Hint: Check planet #2 — thick CO₂ clouds trap heat hotter than Mercury!", "ಸುಳಿವು: 2ನೇ ಗ್ರಹ ನೋಡಿ — ಇದರ ದಟ್ಟ ಗಾಳಿ ಸೂರ್ಯನ ಶಾಖವನ್ನು ಹಿಡಿದಿಡುತ್ತದೆ!")
+		"Saturn": clue = G.t("Hint: Look past Jupiter for the bright ice-ringed giant!", "ಸುಳಿವು: ಗುರುವಿನ ನಂತರದ ಉಂಗುರಗಳ ಗ್ರಹವನ್ನು ನೋಡಿ!")
+		"Mercury": clue = G.t("Hint: Closest orbit to the Sun — shortest 88-day year!", "ಸುಳಿವು: ಸೂರ್ಯನಿಗೆ ಅತ್ಯಂತ ಹತ್ತಿರ — 88 ದಿನಗಳ ವರ್ಷ!")
+		"Uranus": clue = G.t("Hint: 7th planet from the Sun — tipped on its side at 98°!", "ಸುಳಿವು: 7ನೇ ಗ್ರಹ — ಬದಿಗೆ ವಾಲಿಕೊಂಡಿದೆ!")
+		_: clue = G.t("Tap planets below to compare their distance, year and facts.", "ಕೆಳಗಿನ ಗ್ರಹಗಳನ್ನು ಒತ್ತಿ ಅವುಗಳ ದೂರ ಮತ್ತು ಮಾಹಿತಿ ಹೋಲಿಸಿ.")
+	feedback_label.add_theme_color_override("font_color", G.GOLD)
+	feedback_label.text = clue
+	Sfx.play("chime")
 
 
 func _update_panel() -> void:

@@ -56,11 +56,11 @@ static var SHADOW_OFFSET := Vector2(0, 3)
 
 #region CRT
 
-static var SCANLINE_STRENGTH := 0.055
+static var SCANLINE_STRENGTH := 0.018
 static var SCANLINE_COUNT := 720.0
-static var VIGNETTE_STRENGTH := 0.24
-static var NOISE_STRENGTH := 0.018
-static var CHROMATIC_SPLIT := 0.0007
+static var VIGNETTE_STRENGTH := 0.09
+static var NOISE_STRENGTH := 0.004
+static var CHROMATIC_SPLIT := 0.0
 
 #endregion
 

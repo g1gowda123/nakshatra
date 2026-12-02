@@ -256,7 +256,7 @@ func _process(_delta: float) -> void:
 		return
 	var vp := get_viewport().get_visible_rect().size
 	for l in label_root.get_children():
-		var base := float(l.get_meta("base_alpha", 1.0))
+		var base := float(l.get_meta("base_alpha")) if l.has_meta("base_alpha") else 1.0
 		var wp: Vector3 = l.global_position
 		if cam.is_position_behind(wp):
 			l.modulate.a = 0.0

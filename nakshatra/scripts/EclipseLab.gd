@@ -24,6 +24,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UI.theme()
 	_build_ui()
+	G.language_changed.connect(_build_ui)
 	get_viewport().size_changed.connect(_on_resize)
 	if OS.get_cmdline_user_args().has("--eclipse-align"):
 		tilt = 0.0
@@ -60,7 +61,7 @@ func _build_ui() -> void:
 	var col := UI.vbox(0)
 	outer.add_child(col)
 	var acts: Array = [{"text": "PHASES", "fn": func(): Router.go("res://scenes/MoonLab.tscn")}]
-	col.add_child(UI.app_bar("Eclipses", "SHADOW GEOMETRY  ·  WHY THEY ARE RARE", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB"))
+	col.add_child(UI.app_bar(G.t("Eclipses", "ಗ್ರಹಣಗಳು"), G.t("SHADOW GEOMETRY  ·  WHY THEY ARE RARE", "ನೆರಳಿನ ರೇಖಾಗಣಿತ  ·  ಗ್ರಹಣ ಏಕೆ ಅಪರೂಪ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB"))
 
 	var body: BoxContainer = UI.vbox(12) if UI.is_compact() else UI.hbox(18)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -138,6 +139,29 @@ func _fill_panel() -> void:
 	slider.drag_started.connect(func(): Sfx.play("whoosh", -30.0, 1.15))
 	slider.drag_ended.connect(func(_v): Sfx.play("tick", -24.0, 0.9))
 	_panel_box.add_child(slider)
+
+	var snap_row := UI.hbox(6)
+	_panel_box.add_child(snap_row)
+	var b_align := UI.ghost_button(G.t("Align 0° (Hit)", "0° ಸರಿಹೊಂದಿಸಿ"), 11)
+	b_align.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_align.custom_minimum_size = Vector2(0, 34)
+	b_align.pressed.connect(func():
+		tilt = 0.0
+		slider.value = 0.0
+		_update_state()
+		if _diagram:
+			_diagram.queue_redraw())
+	snap_row.add_child(b_align)
+	var b_miss := UI.ghost_button(G.t("Real tilt 5°", "ನಿಜ 5° ಓರೆ"), 11)
+	b_miss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_miss.custom_minimum_size = Vector2(0, 34)
+	b_miss.pressed.connect(func():
+		tilt = 5.0
+		slider.value = 5.0
+		_update_state()
+		if _diagram:
+			_diagram.queue_redraw())
+	snap_row.add_child(b_miss)
 
 	_status = UI.label("", 20, G.VERMILION, "display")
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

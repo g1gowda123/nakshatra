@@ -28,6 +28,7 @@ var _compact := false
 func _ready() -> void:
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_build_ui)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	if OS.get_cmdline_user_args().has("--tonight"):
@@ -142,7 +143,7 @@ func _build_ui() -> void:
 func _top_bar() -> Control:
 	time_label = UI.micro("21:00", Color(G.GOLD, 0.9), 10)
 	var acts: Array = [{"text": "LIST" if UI.is_compact() else "CONSTELLATIONS", "fn": func(): _show_constellations()}, {"text": "TONIGHT", "fn": func(): _show_tonight()}]
-	return UI.app_bar("Sky Atlas", "CHANDRAGIRI  ·  13° N  ·  THE REAL SKY", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", time_label)
+	return UI.app_bar(G.t("Sky Atlas", "ನಕ್ಷತ್ರ ನಕ್ಷೆ"), G.t("CHANDRAGIRI  ·  13° N  ·  THE REAL SKY", "ಚಂದ್ರಗಿರಿ  ·  13° ಉ  ·  ನಿಜ ಆಕಾಶ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", time_label)
 
 
 func _fill_panel() -> void:

@@ -45,6 +45,7 @@ func _ready() -> void:
 	_build_world()
 	_build_ui()
 	_render()
+	G.language_changed.connect(_build_ui)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "quiz")
@@ -178,7 +179,7 @@ func _top_bar() -> Control:
 	if not UI.is_compact():
 		acts.append({"text": "LESSON", "fn": func(): G.show_briefing("quiz")})
 		acts.append({"text": "SKY ATLAS", "fn": func(): Router.go("res://scenes/Atlas.tscn")})
-	return UI.app_bar("Sky Riddles", "ASSESSMENT  ·  NO TIMER", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
+	return UI.app_bar(G.t("Sky Riddles", "ಆಕಾಶ ಒಗಟುಗಳು"), G.t("ASSESSMENT  ·  NO TIMER", "ಪರೀಕ್ಷಾ ಅಭ್ಯಾಸ  ·  ಸಮಯದ ಮಿತಿಯಿಲ್ಲ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
 
 
 func _segments(done: int, total: int, current: int = -1, on_paper: bool = false) -> HBoxContainer:
@@ -227,11 +228,11 @@ func _render_intro() -> void:
 	var left := UI.vbox(10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(left)
-	left.add_child(UI.heading("%d riddles about the sky." % questions.size(), 40))
-	left.add_child(UI.label("No timer. Every answer is explained.", 16, Color(G.MUTED, 0.95)))
-	left.add_child(UI.label("Take it before and after a lesson to see what changed.", 15, G.CREAM))
+	left.add_child(UI.heading(G.t("%d riddles about the sky." % questions.size(), "ಆಕಾಶದ ಬಗ್ಗೆ %d ಒಗಟುಗಳು." % questions.size()), 40))
+	left.add_child(UI.label(G.t("No timer. Every answer is explained.", "ಸಮಯದ ಒತ್ತಡವಿಲ್ಲ. ಪ್ರತಿ ಉತ್ತರಕ್ಕೂ ವಿವರಣೆಯಿದೆ."), 16, Color(G.MUTED, 0.95)))
+	left.add_child(UI.label(G.t("Great for Class 4 'Our Sky' revision: test before and after exploring.", "4ನೇ ತರಗತಿ 'ನಮ್ಮ ಆಕಾಶ' ಪರೀಕ್ಷಾ ತಯಾರಿಗೆ ಸೂಕ್ತ."), 15, G.CREAM))
 	if G.quiz_best > 0:
-		left.add_child(UI.label("Your best so far: %d / %d" % [G.quiz_best, questions.size()], 14, G.GOLD, "body_med"))
+		left.add_child(UI.label(G.t("Your best so far: %d / %d" % [G.quiz_best, questions.size()], "ನಿಮ್ಮ ಉತ್ತಮ ಅಂಕ: %d / %d" % [G.quiz_best, questions.size()]), 14, G.GOLD, "body_med"))
 
 	if not compact:
 		var right := UI.vbox(0)
@@ -261,7 +262,7 @@ func _render_intro() -> void:
 
 	var row: BoxContainer = UI.vbox(8) if compact else UI.hbox(14)
 	content_box.add_child(row)
-	var start := UI.button("Start the riddles   ›", true, 17)
+	var start := UI.button(G.t("Start the riddles   ›", "ಒಗಟು ಶುರು ಮಾಡಿ   ›"), true, 17)
 	start.custom_minimum_size = Vector2(0 if compact else 240, 46)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_BEGIN
 	start.pressed.connect(func():
@@ -276,7 +277,11 @@ func _render_intro() -> void:
 		_shuffle_gen += 1
 		_render())
 	row.add_child(start)
-	var lesson := UI.link_button("READ THE LESSON" if compact else "READ THE LESSON FIRST", 10)
+	var shadows_btn := UI.link_button(G.t("SUN & SHADOWS (CLASS 4)", "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು"), 10)
+	shadows_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	shadows_btn.pressed.connect(func(): Router.go("res://scenes/DayShadowLab.tscn"))
+	row.add_child(shadows_btn)
+	var lesson := UI.link_button(G.t("READ LESSON" if compact else "READ THE LESSON FIRST", "ಮೊದಲು ಪಾಠ ಓದಿ"), 10)
 	lesson.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lesson.pressed.connect(func(): G.show_briefing("quiz"))
 	row.add_child(lesson)

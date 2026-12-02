@@ -50,6 +50,7 @@ func _ready() -> void:
 	_build_world()
 	_build_ui()
 	_guide_to_current()
+	G.language_changed.connect(_on_language_changed)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "stars")
@@ -94,10 +95,18 @@ func _guide_to_current() -> void:
 	sky.clear_highlight()
 	found_hips.clear()
 	hint_hips.clear()
+	hint_until = 0.0
 	target_hips = _target_stars()
 	polaris_hip = 11767 if id == "UMa" else -1
-	feedback = ""
+	_refresh_target_glows()
+	feedback = G.t("Warm golden halos mark this constellation's stars. Tap any 3 of them (or press Hint / Pattern).", "ಹೊನ್ನಿನ ಬೆಳಕಿನ ಚುಕ್ಕೆಗಳು ಈ ನಕ್ಷತ್ರಪುಂಜದವು. ಯಾವುದಾದರೂ 3ನ್ನು ಒತ್ತಿ (ಅಥವಾ ಸುಳಿವು ಒತ್ತಿ).")
+	feedback_color = G.GOLD
 	round_complete = false
+	_update_ui()
+
+
+func _on_language_changed() -> void:
+	_build_ui()
 	_update_ui()
 
 
@@ -139,13 +148,19 @@ func _refresh_target_glows() -> void:
 		core.set_meta("pulse", 0.0)
 		sky.add_child(core)
 		_target_glows.append(core)
-	# For the Saptarishi hunt, name Dhruva: the clue's pointer star.
+	# Name the signature anchor star mentioned in the clue so learners connect myth and sky.
 	var hunt_id := str(hunts[hunt_index].get("id", "")) if hunt_index < hunts.size() else ""
-	if hunt_id == "UMa":
-		var pidx := StarDB.star_index_by_hip(11767)
+	var anchor := {}
+	match hunt_id:
+		"UMa": anchor = {"hip": 11767, "label": G.t("Dhruva  ·  Polaris", "ಧ್ರುವ ನಕ್ಷತ್ರ  ·  Polaris")}
+		"Ori": anchor = {"hip": 27989, "label": G.t("Ardra  ·  Betelgeuse", "ಆರ್ದ್ರಾ  ·  Betelgeuse")}
+		"Sco": anchor = {"hip": 80763, "label": G.t("Jyeshtha  ·  Antares", "ಜ್ಯೇಷ್ಠಾ  ·  Antares")}
+		"Cyg": anchor = {"hip": 102098, "label": G.t("Deneb", "ಡೆನೆಬ್")}
+	if not anchor.is_empty():
+		var pidx := StarDB.star_index_by_hip(int(anchor["hip"]))
 		if pidx >= 0 and not UI.is_compact():
 			var pl := Label3D.new()
-			pl.text = "Dhruva  ·  Polaris"
+			pl.text = str(anchor["label"])
 			pl.font = UI.body_med_font()
 			pl.font_size = 76
 			pl.pixel_size = 0.52
@@ -194,9 +209,17 @@ func _hint_stars() -> Array[int]:
 		var sb := StarDB.hip_star(int(b))
 		return float(sa.get("mag", 9.0)) < float(sb.get("mag", 9.0)))
 	for h in sorted:
+		var hip := int(h)
+		if hip in found_hips:
+			continue
 		if out.size() >= 3:
 			break
-		out.append(int(h))
+		out.append(hip)
+	if out.is_empty():
+		for h in sorted:
+			if out.size() >= 3:
+				break
+			out.append(int(h))
 	return out
 
 
@@ -247,7 +270,15 @@ func _top_bar() -> Control:
 	var acts: Array = [{"text": "LESSON", "fn": func(): _show_learn()}]
 	if not UI.is_compact():
 		acts.append({"text": "SKY ATLAS", "fn": func(): Router.go("res://scenes/Atlas.tscn")})
-	return UI.app_bar("Thread the Stars", "CONSTELLATIONS  ·  A REAL SKY HUNT", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
+	return UI.app_bar(
+		G.t("Thread the Stars", "ನಕ್ಷತ್ರಗಳ ದಾರ"),
+		G.t("CONSTELLATIONS  ·  A REAL SKY HUNT", "ನಕ್ಷತ್ರಪುಂಜಗಳು  ·  ಆಕಾಶ ಹುಡುಕಾಟ"),
+		"res://scenes/Lab.tscn",
+		acts,
+		Vector2i(-1, -1),
+		"THE SKY LAB",
+		progress_label
+	)
 
 
 func _bottom_panel() -> Control:
@@ -265,7 +296,7 @@ func _bottom_panel() -> Control:
 	kan.name = "Kannada"
 	head.add_child(kan)
 
-	var tap_lbl := UI.micro("TAP 3 STARS  ·  DRAG TO LOOK" if UI.is_compact() else "TAP THREE OF ITS STARS  ·  DRAG TO LOOK AROUND", Color(G.GOLD, 0.75), 8)
+	var tap_lbl := UI.micro(G.t("TAP 3 GLOWING STARS  ·  DRAG TO LOOK", "ಹೊಳೆಯುವ 3 ನಕ್ಷತ್ರ ಒತ್ತಿ  ·  ತಿರುಗಿಸಿ ನೋಡಿ") if UI.is_compact() else G.t("TAP ANY 3 STARS OF THIS PATTERN  ·  DRAG SKY TO LOOK AROUND", "ಈ ನಕ್ಷತ್ರಪುಂಜದ 3 ನಕ್ಷತ್ರಗಳನ್ನು ಒತ್ತಿ  ·  ಆಕಾಶ ತಿರುಗಿಸಿ ನೋಡಿ"), Color(G.GOLD, 0.78), 8)
 	tap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(tap_lbl)
 	hint_label = UI.label("", 13, G.MUTED)
@@ -278,31 +309,53 @@ func _bottom_panel() -> Control:
 	feedback_label = UI.label("", 13, G.GOLD)
 	feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(feedback_label)
-	var row := UI.hbox(8)
+	var row := UI.hbox(6)
 	v.add_child(row)
-	var hint_btn := UI.ghost_button("Hint: 3 stars" if UI.is_compact() else "Hint: show me 3 stars", 12 if UI.is_compact() else 14)
+	var hint_btn := UI.ghost_button(G.t("Hint: glow stars", "ಸುಳಿವು"), 12 if UI.is_compact() else 13)
 	hint_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_btn.pressed.connect(_show_hint)
 	row.add_child(hint_btn)
-	var reveal := UI.ghost_button("Pattern" if UI.is_compact() else "Draw the pattern", 12 if UI.is_compact() else 14)
-	reveal.custom_minimum_size = Vector2(104 if UI.is_compact() else 190, 42)
+	var reveal := UI.ghost_button(G.t("Pattern", "ರೇಖೆ ತೋರಿಸು") if UI.is_compact() else G.t("Draw pattern", "ರೇಖೆ ತೋರಿಸು"), 12 if UI.is_compact() else 13)
+	reveal.custom_minimum_size = Vector2(98 if UI.is_compact() else 155, 42)
 	reveal.pressed.connect(_reveal)
 	row.add_child(reveal)
-	next_btn = UI.button("Next constellation  ›", true, 16)
+	var recenter := UI.ghost_button(G.t("Center", "ಮಧ್ಯಕ್ಕೆ"), 11 if UI.is_compact() else 13)
+	recenter.custom_minimum_size = Vector2(82 if UI.is_compact() else 112, 42)
+	recenter.pressed.connect(_recenter_view)
+	row.add_child(recenter)
+	next_btn = UI.button(G.t("Next constellation  ›", "ಮುಂದಿನ ನಕ್ಷತ್ರಪುಂಜ  ›"), true, 16)
 	next_btn.visible = false
 	next_btn.pressed.connect(_go_next)
 	v.add_child(next_btn)
 	return panel
 
 
+func _recenter_view() -> void:
+	if hunt_index >= hunts.size():
+		return
+	var id := str(hunts[hunt_index].get("id", ""))
+	cam.rotation = Vector3.ZERO
+	var framed = sky.guided_to_constellation(id)
+	sky.guided_to_ra_dec(float(framed.get("ra", 0.0)), float(framed.get("dec", 0.0)), Vector3(0, 0.28, -1.0))
+	Sfx.play("click")
+	feedback = G.t("Centered on %s. Look for the glowing golden stars." % str(hunts[hunt_index].get("name", "")), "%s ನಕ್ಷತ್ರಪುಂಜವನ್ನು ಮಧ್ಯಕ್ಕೆ ತರಲಾಗಿದೆ." % str(hunts[hunt_index].get("kannada", "")))
+	feedback_color = G.GOLD
+	_update_ui()
+
+
 func _update_ui() -> void:
 	if hunts.is_empty():
 		return
 	var h: Dictionary = hunts[clampi(hunt_index, 0, hunts.size() - 1)]
-	title_label.text = "%s  ·  %s" % [str(h.get("name", "")), str(h.get("western", ""))]
+	var kn_name := str(h.get("kannada", ""))
+	if G.lang == "kn" and kn_name != "":
+		title_label.add_theme_font_override("font", UI.body_med_font())
+		title_label.text = "%s  ·  %s" % [kn_name, str(h.get("name", ""))]
+	else:
+		title_label.add_theme_font_override("font", UI.serif_font())
+		title_label.text = "%s  ·  %s" % [str(h.get("name", "")), str(h.get("western", ""))]
 	title_label.add_theme_font_size_override("font_size", 20 if UI.is_compact() else 24)
-	var kn_text := str(h.get("kannada", ""))
-	hint_label.text = str(h.get("hint", "")) + ("\n" + kn_text if kn_text != "" else "")
+	hint_label.text = str(h.get("hint", "")) + ("\n" + kn_name if kn_name != "" and G.lang == "en" else "")
 	progress_label.text = "%d / %d" % [mini(hunt_index + 1, hunts.size()), hunts.size()]
 	for c in pips.get_children():
 		c.queue_free()
@@ -314,14 +367,14 @@ func _update_ui() -> void:
 	feedback_label.add_theme_color_override("font_color", feedback_color)
 	if next_btn:
 		next_btn.visible = round_complete
-		next_btn.text = "Finish the hunt  ›" if hunt_index >= hunts.size() - 1 else "Next constellation  ›"
+		next_btn.text = G.t("Finish the hunt  ›", "ಹುಡುಕಾಟ ಮುಗಿಸಿ  ›") if hunt_index >= hunts.size() - 1 else G.t("Next constellation  ›", "ಮುಂದಿನ ನಕ್ಷತ್ರಪುಂಜ  ›")
 
 
 func _show_hint() -> void:
 	_idle = 0.0
 	hint_hips = _hint_stars()
-	hint_until = Time.get_ticks_msec() / 1000.0 + 6.0
-	feedback = "Three of them are glowing teal for a moment. Tap those stars."
+	hint_until = Time.get_ticks_msec() / 1000.0 + 30.0
+	feedback = G.t("Look for the pulsing teal rings — tap %d more star(s) inside them." % maxi(1, 3 - found_hips.size()), "ಮಿನುಗುವ ನೀಲಿ-ಹಸಿರು ವೃತ್ತಗಳ ಒಳಗಿನ ನಕ್ಷತ್ರಗಳನ್ನು ಒತ್ತಿ.")
 	feedback_color = G.TEAL
 	Sfx.play("chime")
 	_update_ui()
@@ -330,9 +383,12 @@ func _show_hint() -> void:
 func _reveal() -> void:
 	var h: Dictionary = hunts[hunt_index]
 	sky.set_highlight(str(h.get("id", "")), Color(G.GOLD))
-	feedback = "Here is the pattern. Tap any three of its stars to keep it."
+	hint_hips = _hint_stars()
+	hint_until = Time.get_ticks_msec() / 1000.0 + 30.0
+	feedback = G.t("Here is the pattern in gold! Tap any 3 glowing stars on it.", "ಚಿನ್ನದ ಬಣ್ಣದ ರೇಖೆ ಕಾಣಿಸುತ್ತಿದೆ! ಅದರ ಮೇಲಿನ ಯಾವುದಾದರೂ 3 ನಕ್ಷತ್ರ ಒತ್ತಿ.")
 	feedback_color = G.GOLD
 	Sfx.play("chime")
+	_update_ui()
 
 
 func _draw_markers() -> void:
@@ -374,6 +430,8 @@ func _draw_markers() -> void:
 	if Time.get_ticks_msec() / 1000.0 < hint_until:
 		var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.006) * 0.15
 		for hip in hint_hips:
+			if hip in found_hips:
+				continue
 			var idx := StarDB.star_index_by_hip(hip)
 			if idx < 0:
 				continue
@@ -381,7 +439,42 @@ func _draw_markers() -> void:
 			if cam.is_position_behind(w):
 				continue
 			var sp := cam.unproject_position(w)
-			marker_layer.draw_arc(sp, 22 * pulse, 0, TAU, 32, Color(G.TEAL, 0.9), 2.0, true)
+			marker_layer.draw_arc(sp, 24 * pulse, 0, TAU, 32, Color(G.TEAL, 0.92), 2.5, true)
+			marker_layer.draw_arc(sp, 11, 0, TAU, 24, Color(G.CREAM, 0.75), 1.5, true)
+	# Offscreen direction guide if none of the remaining target stars are on screen.
+	var vp := marker_layer.get_viewport_rect().size
+	var any_visible := false
+	var target_world := Vector3.ZERO
+	var has_target := false
+	for h in target_hips:
+		var hip := int(h)
+		if hip in found_hips:
+			continue
+		var tidx := StarDB.star_index_by_hip(hip)
+		if tidx < 0:
+			continue
+		var tw := sky.star_world(tidx)
+		if not has_target:
+			target_world = tw
+			has_target = true
+		if not cam.is_position_behind(tw):
+			var tsp := cam.unproject_position(tw)
+			if Rect2(Vector2(20, 60), vp - Vector2(40, 220)).has_point(tsp):
+				any_visible = true
+				break
+	if has_target and not any_visible and not round_complete:
+		var local := cam.global_transform.basis.inverse() * (target_world - cam.global_position).normalized()
+		var dir2 := Vector2(local.x, -local.y)
+		if dir2.length_squared() < 0.001:
+			dir2 = Vector2.RIGHT
+		dir2 = dir2.normalized()
+		var center := Vector2(vp.x * 0.5, vp.y * 0.42)
+		var pt := center + dir2 * minf(vp.x, vp.y) * 0.30
+		marker_layer.draw_circle(pt, 18.0, Color(Design.BG, 0.85))
+		marker_layer.draw_arc(pt, 18.0, 0, TAU, 24, Design.GOLD, 2.0, true)
+		var tip := pt + dir2 * 10.0
+		var perp := Vector2(-dir2.y, dir2.x) * 6.0
+		marker_layer.draw_colored_polygon(PackedVector2Array([tip, pt - dir2 * 5.0 + perp, pt - dir2 * 5.0 - perp]), Design.GOLD)
 
 
 func _process(delta: float) -> void:
@@ -394,8 +487,8 @@ func _process(delta: float) -> void:
 	for i in _target_glows.size():
 		var g := _target_glows[i]
 		if g is Sprite3D and is_instance_valid(g):
-			var base := float(g.get_meta("base_alpha", 0.5))
-			var amp := float(g.get_meta("pulse", 0.0))
+			var base := float(g.get_meta("base_alpha")) if g.has_meta("base_alpha") else 0.5
+			var amp := float(g.get_meta("pulse")) if g.has_meta("pulse") else 0.0
 			g.modulate.a = clampf(base + amp * sin(_t * 1.6 + i * 0.8), 0.0, 1.0)
 	_facing_t += delta
 	if _facing_t > 0.25:
@@ -420,7 +513,7 @@ func _pick_at(pos: Vector2) -> void:
 	var target: Array = target_hips
 	# First, give priority to the pattern itself: tap near any of its stars.
 	var best_h := -1
-	var best_d := 55.0 * 55.0
+	var best_d := 74.0 * 74.0
 	for h in target:
 		var idx := StarDB.star_index_by_hip(int(h))
 		if idx < 0:

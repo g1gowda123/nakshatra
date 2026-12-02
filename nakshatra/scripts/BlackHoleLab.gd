@@ -47,6 +47,7 @@ const PROBE_SCALE := 1.4
 func _ready() -> void:
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_on_resize)
 	get_viewport().size_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "blackhole")
@@ -366,7 +367,7 @@ func _top_bar() -> Control:
 	var acts: Array = []
 	if not UI.is_compact():
 		acts.append({"text": "LESSON", "fn": func(): G.show_briefing("blackhole")})
-	return UI.app_bar("Black Hole Lab", "EVENT HORIZONS  ·  TIME DILATION", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
+	return UI.app_bar(G.t("Black Hole Lab", "ಕಪ್ಪು ಕುಳಿ"), G.t("EVENT HORIZONS  ·  TIME DILATION", "ಘಟನೆ ಕ್ಷಿತಿಜ  ·  ಗುರುತ್ವ ಮತ್ತು ಸಮಯ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
 
 
 func _on_resize() -> void:
@@ -458,7 +459,13 @@ func _answer(index: int, correct: int) -> void:
 		if stage < 4:
 			_build_options()
 	else:
-		feedback = "Not yet. Read the explanation in the lesson, then try once more."
+		var nudge := G.t("Not quite. ", "ಇನ್ನೂ ಸರಿಯಾಗಿಲ್ಲ. ")
+		match stage:
+			1: nudge += G.t("Hint: Rs = 2.95 km per solar mass. Multiply 2.95 × 10 Suns (~30 km)!", "ಸುಳಿವು: 10 ಸೂರ್ಯ × ~3 ಕಿ.ಮೀ = ~30 ಕಿ.ಮೀ!")
+			2: nudge += G.t("Hint: Far away, a black hole's gravity matches any star of the same mass.", "ಸುಳಿವು: ದೂರದಿಂದ ಕಪ್ಪು ಕುಳಿಯ ಗುರುತ್ವಾಕರ್ಷಣೆ ಅಷ್ಟೇ ದ್ರವ್ಯರಾಶಿಯ ನಕ್ಷತ್ರದಂತೆಯೇ ಇರುತ್ತದೆ.")
+			3: nudge += G.t("Hint: Astronomers linked radio dishes all around Earth into one giant virtual telescope!", "ಸುಳಿವು: ಭೂಮಿಯಾದ್ಯಂತ ಅನೇಕ ರೇಡಿಯೋ ದೂರದರ್ಶಕಗಳನ್ನು ಒಟ್ಟಿಗೆ ಜೋಡಿಸಲಾಯಿತು!")
+			_: nudge += G.t("Check the readout above and try again.", "ಮೇಲಿನ ಮಾಹಿತಿ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")
+		feedback = nudge
 		Sfx.play("soft_error")
 		_update_ui()
 

@@ -60,11 +60,16 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 	var tv := UI.vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(tv)
-	tv.add_child(UI.label(str(info.get("title", "")), 40 if not UI.is_compact() else 24, INK, "display"))
 	var kn := str(info.get("kannada", ""))
-	if kn != "":
+	var en_title := str(info.get("title", ""))
+	var use_kn := G.lang == "kn" and kn != ""
+	var title_lbl := UI.label(kn if use_kn else en_title, 40 if not UI.is_compact() else 24, INK, "body_med" if use_kn else "display")
+	tv.add_child(title_lbl)
+	if use_kn:
+		tv.add_child(UI.label(en_title, 15, INK_SOFT, "body_med"))
+	elif kn != "":
 		tv.add_child(UI.label(kn, 15, INK_SOFT, "kannada"))
-	var close := _paper_button("Close  ×", false)
+	var close := _paper_button(G.t("Close  ×", "ಮುಚ್ಚು  ×"), false)
 	close.custom_minimum_size = Vector2(78 if UI.is_compact() else 96, 36 if UI.is_compact() else 38)
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close.add_theme_font_size_override("font_size", 10 if UI.is_compact() else 11)
@@ -131,7 +136,7 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 		v.add_child(box)
 		var bv := UI.vbox(3)
 		box.add_child(bv)
-		bv.add_child(UI.label("WHAT YOU'LL DO", 10, GOLD_DARK, "body_med"))
+		bv.add_child(UI.label(G.t("WHAT YOU'LL DO", "ನೀವು ಮಾಡುವ ಕೆಲಸ  ·  WHAT YOU'LL DO"), 10, GOLD_DARK, "body_med"))
 		bv.add_child(_para(do_text, 14, INK, text_w - 30.0))
 
 	for para in lesson.get("paragraphs", []):
@@ -140,7 +145,7 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 	var terms: Array = lesson.get("terms", [])
 	if terms.size() > 0:
 		v.add_child(_rule())
-		v.add_child(UI.label("KEY WORDS", 10, GOLD_DARK, "body_med"))
+		v.add_child(UI.label(G.t("KEY WORDS", "ಮುಖ್ಯ ಪದಗಳು  ·  KEY WORDS"), 10, GOLD_DARK, "body_med"))
 		var wrap := HFlowContainer.new()
 		wrap.add_theme_constant_override("h_separation", 6)
 		wrap.add_theme_constant_override("v_separation", 6)
@@ -167,11 +172,11 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 	fv.add_child(_rule())
 	var row := UI.hbox(8 if UI.is_compact() else 10)
 	fv.add_child(row)
-	var later := _paper_button("Read later", false)
+	var later := _paper_button(G.t("Read later", "ನಂತರ ಓದಿ"), false)
 	later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	later.pressed.connect(func(): overlay.queue_free())
 	row.add_child(later)
-	var start := _paper_button("Start lesson  ›" if UI.is_compact() else "Start the lesson  ›", true)
+	var start := _paper_button(G.t("Start lesson  ›" if UI.is_compact() else "Start the lesson  ›", "ಪಾಠ ಶುರು  ›"), true)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start.pressed.connect(func(): overlay.queue_free())
 	row.add_child(start)
@@ -257,9 +262,9 @@ static func _paper_button(text: String, primary: bool) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(0, 42 if UI.is_compact() else 46)
-	b.text = text.to_upper()
+	b.text = text if UI.has_kannada(text) else text.to_upper()
 	b.add_theme_font_size_override("font_size", 10 if UI.is_compact() else 13)
-	b.add_theme_font_override("font", UI.display_font())
+	b.add_theme_font_override("font", UI.body_med_font() if UI.has_kannada(b.text) else UI.display_font())
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = INK if primary else Color(1, 1, 1, 0.3)

@@ -55,6 +55,7 @@ const EARTH_RADIUS := 0.78
 func _ready() -> void:
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_on_resize)
 	set_process(true)
 	G.maybe_briefing(ui_root, "flares")
 
@@ -560,7 +561,7 @@ func _top_bar() -> Control:
 	var acts: Array = []
 	if not UI.is_compact():
 		acts.append({"text": "LESSON", "fn": func(): G.show_briefing("flares")})
-	return UI.app_bar("Solar Storm Lab", "SOLAR FLARES  ·  SPACE WEATHER", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
+	return UI.app_bar(G.t("Solar Storm Lab", "ಸೌರ ಚಂಡಮಾರುತ"), G.t("SOLAR FLARES  ·  SPACE WEATHER", "ಸೌರ ಜ್ವಾಲೆಗಳು  ·  ಬಾಹ್ಯಾಕಾಶ ಹವಾಮಾನ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
 
 
 func _connect_resize() -> void:
@@ -730,16 +731,16 @@ func _update_ui() -> void:
 	]
 	prompt_label.text = prompts[clampi(stage, 0, 3)]
 	feedback_label.text = feedback
-	shield_btn.text = "Shield: ON" if shield_on else "Shield: OFF"
+	shield_btn.text = G.t("Shield: ON", "ರಕ್ಷಣೆ: ಆನ್") if shield_on else G.t("Shield: OFF", "ರಕ್ಷಣೆ: ಆಫ್")
 	shield_btn.add_theme_color_override("font_color", G.TEAL if shield_on else G.CREAM)
 	release_btn.disabled = flare_active or stage >= 2 or stress < 70.0
 	release_btn.tooltip_text = "Build the magnetic stress above 70% first." if stress < 70.0 else "Release the flare."
 	if stage >= 2:
-		release_btn.text = "Storm answered"
-	elif shield_on:
-		release_btn.text = "Release flare"
+		release_btn.text = G.t("Storm answered", "ಉತ್ತರಿಸಲಾಗಿದೆ")
+	elif stress < 70.0:
+		release_btn.text = G.t("Stress >70 first", "ಒತ್ತಡ >70 ಏರಿಸಿ")
 	else:
-		release_btn.text = "Release flare"
+		release_btn.text = G.t("Release flare", "ಜ್ವಾಲೆ ಬಿಡಿ")
 	for i in pips_box.get_child_count():
 		var pip := pips_box.get_child(i) as StarPip
 		if pip:

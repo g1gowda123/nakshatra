@@ -47,6 +47,7 @@ func _ready() -> void:
 	challenges = G.content.get("moon", {}).get("challenges", [])
 	_build_world()
 	_build_ui()
+	G.language_changed.connect(_on_language_changed)
 	get_viewport().size_changed.connect(_on_resize)
 	_set_angle(angle_deg)
 	set_process(true)
@@ -265,11 +266,16 @@ func _update_readout() -> void:
 			phase_label.add_theme_font_size_override("font_size", fs)
 			phase_label.add_theme_color_override("font_color", G.CREAM)
 	if illum_label:
-		illum_label.text = "" if hide else "%d%% of the face lit" % int(round(float(p["illum"]) * 100.0))
+		var pct := int(round(float(p["illum"]) * 100.0))
+		if hide:
+			var trend := G.t("growing", "ಬೆಳೆಯುತ್ತಿದೆ") if bool(p["waxing"]) else G.t("shrinking", "ಕ್ಷೀಣಿಸುತ್ತಿದೆ")
+			illum_label.text = G.t("%d%% sunlit  ·  %s" % [pct, trend], "%d%% ಸೂರ್ಯನ ಬೆಳಕು  ·  %s" % [pct, trend])
+		else:
+			illum_label.text = G.t("%d%% of the face lit" % pct, "%d%% ಮುಖ ಬೆಳಕಾಗಿದೆ" % pct)
 	if phase_kn_label:
 		phase_kn_label.text = "" if hide else _phase_kannada(str(p["name"]))
 	if note_label:
-		note_label.text = "" if hide else _phase_note(str(p["name"]))
+		note_label.text = G.t("Sun shines from the LEFT.", "ಸೂರ್ಯ ಎಡಭಾಗದಲ್ಲಿದ್ದಾನೆ.") if hide else _phase_note(str(p["name"]))
 
 
 func _phase_note(name: String) -> String:
@@ -342,7 +348,7 @@ func _top_bar() -> Control:
 	if not UI.is_compact():
 		acts.append({"text": "ECLIPSES", "fn": func(): Router.go("res://scenes/EclipseLab.tscn")})
 		acts.append({"text": "SKY ATLAS", "fn": func(): Router.go("res://scenes/Atlas.tscn")})
-	return UI.app_bar("The Moon's Mask", "MOON PHASES  ·  A LIVE MODEL", "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
+	return UI.app_bar(G.t("The Moon's Mask", "ಚಂದ್ರನ ಮುಖ"), G.t("MOON PHASES  ·  A LIVE MODEL", "ಚಂದ್ರನ ಕಲೆಗಳು  ·  ನೇರ ಮಾದರಿ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB")
 
 
 func _panel() -> PanelContainer:
@@ -410,13 +416,13 @@ func _fill_panel() -> void:
 		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		earth_row.add_child(meta)
-		meta.add_child(UI.sticker("FROM EARTH", G.TEAL, G.INK, 0.0))
+		meta.add_child(UI.sticker(G.t("FROM EARTH", "ಭೂಮಿಯಿಂದ ನೋಟ"), G.TEAL, G.INK, 0.0))
 		meta.add_child(phase_label)
 		meta.add_child(illum_label)
 	else:
 		var head := UI.hbox(8)
 		v.add_child(head)
-		head.add_child(UI.sticker("FROM EARTH", G.TEAL, G.INK, 0.0))
+		head.add_child(UI.sticker(G.t("FROM EARTH", "ಭೂಮಿಯಿಂದ ನೋಟ"), G.TEAL, G.INK, 0.0))
 		head.add_child(UI.spacer())
 		var center_frame := CenterContainer.new()
 		v.add_child(center_frame)
@@ -432,15 +438,15 @@ func _fill_panel() -> void:
 
 	# The task and its controls stay pinned below the scroll: a student must
 	# never be able to press Check without seeing the prompt on a phone.
-	outer.add_child(UI.micro("YOUR MOVE", G.GOLD, 8))
+	outer.add_child(UI.micro(G.t("YOUR MOVE", "ನಿಮ್ಮ ಗುರಿ"), G.GOLD, 8))
 	prompt_label = UI.label("", 16 if UI.is_portrait() else 19, G.CREAM, "display")
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	outer.add_child(prompt_label)
-	outer.add_child(UI.micro("STEPS", Color(Design.MUTED, 0.82), 8))
+	outer.add_child(UI.micro(G.t("STEPS", "ಹಂತಗಳು"), Color(Design.MUTED, 0.82), 8))
 	progress_row = UI.hbox(5)
 	outer.add_child(progress_row)
 
-	outer.add_child(UI.micro("ORBIT", Color(Design.PHOSPHOR, 0.82), 9))
+	outer.add_child(UI.micro(G.t("ORBIT", "ಕಕ್ಷೆ"), Color(Design.PHOSPHOR, 0.82), 9))
 	slider = HSlider.new()
 	slider.min_value = 0
 	slider.max_value = 360
@@ -461,24 +467,24 @@ func _fill_panel() -> void:
 	outer.add_child(row)
 	var step_btn_w := 80 if UI.is_portrait() else 88
 	var step_btn_h := 38 if UI.is_portrait() else 40
-	var minus := UI.ghost_button("‹ Earlier", 13 if UI.is_portrait() else 14)
+	var minus := UI.ghost_button(G.t("‹ Earlier", "‹ ಹಿಂದೆ"), 13 if UI.is_portrait() else 14)
 	minus.custom_minimum_size = Vector2(step_btn_w, step_btn_h)
 	minus.pressed.connect(func():
 		Sfx.play("click")
 		_set_angle(angle_deg - 15.0 * ORBIT_SIGN))
 	row.add_child(minus)
-	var plus := UI.ghost_button("Later ›", 13 if UI.is_portrait() else 14)
+	var plus := UI.ghost_button(G.t("Later ›", "ಮುಂದೆ ›"), 13 if UI.is_portrait() else 14)
 	plus.custom_minimum_size = Vector2(step_btn_w, step_btn_h)
 	plus.pressed.connect(func():
 		Sfx.play("click")
 		_set_angle(angle_deg + 15.0 * ORBIT_SIGN))
 	row.add_child(plus)
-	hint_btn = UI.ghost_button("Hint", 14 if UI.is_portrait() else 15)
+	hint_btn = UI.ghost_button(G.t("Hint", "ಸುಳಿವು"), 14 if UI.is_portrait() else 15)
 	hint_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_btn.pressed.connect(_hint)
 	row.add_child(hint_btn)
 
-	check_btn = UI.button("Check my Moon", true, 16 if UI.is_portrait() else 17)
+	check_btn = UI.button(G.t("Check my Moon", "ಚಂದ್ರನನ್ನು ಪರಿಶೀಲಿಸಿ"), true, 16 if UI.is_portrait() else 17)
 	check_btn.custom_minimum_size = Vector2(0, 42 if UI.is_portrait() else 48)
 	check_btn.pressed.connect(_check)
 	outer.add_child(check_btn)
@@ -708,6 +714,10 @@ func _process(delta: float) -> void:
 
 var _portrait := false
 var _compact := false
+
+
+func _on_language_changed() -> void:
+	_build_ui()
 
 
 func _on_resize() -> void:
