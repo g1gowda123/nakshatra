@@ -3,10 +3,10 @@ extends RefCounted
 ## The written lesson that opens every exhibit. A full reading page on warm
 ## paper, not a cramped modal: the explanation comes before the interaction.
 
-const PAPER := G.PAPER
-const PAPER_DEEP := G.PAPER_DEEP
-const INK := G.INK
-const INK_SOFT := G.INK_SOFT
+static var PAPER := Design.PAPER
+static var PAPER_DEEP := Design.PAPER_DEEP
+static var INK := Design.INK
+static var INK_SOFT := Design.INK_SOFT
 const GOLD_DARK := Color("6f5228")
 
 
@@ -60,13 +60,14 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 	var tv := UI.vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(tv)
-	tv.add_child(UI.label(str(info.get("title", "")), 40 if not UI.is_compact() else 30, INK, "display"))
+	tv.add_child(UI.label(str(info.get("title", "")), 40 if not UI.is_compact() else 24, INK, "display"))
 	var kn := str(info.get("kannada", ""))
 	if kn != "":
 		tv.add_child(UI.label(kn, 15, INK_SOFT, "kannada"))
 	var close := _paper_button("Close  ×", false)
-	close.custom_minimum_size = Vector2(96, 38)
-	close.add_theme_font_size_override("font_size", 11)
+	close.custom_minimum_size = Vector2(78 if UI.is_compact() else 96, 36 if UI.is_compact() else 38)
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close.add_theme_font_size_override("font_size", 10 if UI.is_compact() else 11)
 	close.pressed.connect(func(): overlay.queue_free())
 	title_row.add_child(close)
 
@@ -94,6 +95,7 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(content)
 		v = UI.vbox(8)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(v)
 		text_w = minf(560.0, vp.x - 52.0)
 	else:
@@ -163,13 +165,13 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 	var fv := UI.vbox(6)
 	footer.add_child(fv)
 	fv.add_child(_rule())
-	var row := UI.hbox(10)
+	var row := UI.hbox(8 if UI.is_compact() else 10)
 	fv.add_child(row)
 	var later := _paper_button("Read later", false)
 	later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	later.pressed.connect(func(): overlay.queue_free())
 	row.add_child(later)
-	var start := _paper_button("Start the lesson  ›", true)
+	var start := _paper_button("Start lesson  ›" if UI.is_compact() else "Start the lesson  ›", true)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start.pressed.connect(func(): overlay.queue_free())
 	row.add_child(start)
@@ -254,9 +256,9 @@ static func _paper_button(text: String, primary: bool) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(0, 46)
+	b.custom_minimum_size = Vector2(0, 42 if UI.is_compact() else 46)
 	b.text = text.to_upper()
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 10 if UI.is_compact() else 13)
 	b.add_theme_font_override("font", UI.display_font())
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var normal := StyleBoxFlat.new()
@@ -267,8 +269,8 @@ static func _paper_button(text: String, primary: bool) -> Button:
 	normal.shadow_color = Color(0, 0, 0, 0.45)
 	normal.shadow_size = 2
 	normal.shadow_offset = Vector2(4, 4)
-	normal.content_margin_left = 20
-	normal.content_margin_right = 20
+	normal.content_margin_left = 10 if UI.is_compact() else 20
+	normal.content_margin_right = 10 if UI.is_compact() else 20
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = G.VERMILION if primary else G.GOLD
 	var pressed := normal.duplicate() as StyleBoxFlat

@@ -65,7 +65,7 @@ func _build_world() -> void:
 	if sky.env and sky.env.environment:
 		sky.env.environment.ambient_light_energy = 0.18
 	if sky.sky_material:
-		sky.sky_material.set_shader_parameter("horizon_color", Color(0.02, 0.03, 0.07))
+		sky.sky_material.set_shader_parameter("horizon_color", Color(0.035, 0.030, 0.026))
 		sky.sky_material.set_shader_parameter("mid_color", Color(0.012, 0.02, 0.05))
 		sky.sky_material.set_shader_parameter("glow_color", Color(0.04, 0.03, 0.04))
 		sky.sky_material.set_shader_parameter("milky_strength", 0.35)
@@ -146,7 +146,7 @@ func _build_world() -> void:
 	moon_tag.pixel_size = 0.016
 	moon_tag.modulate = Color(G.GOLD, 0.9)
 	moon_tag.outline_size = 6
-	moon_tag.outline_modulate = Color(0.01, 0.02, 0.05, 0.9)
+	moon_tag.outline_modulate = Color(0.030, 0.028, 0.024, 0.9)
 	moon_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	moon_tag.no_depth_test = true
 	moon_tag.position = Vector3(0, 1.45, 0)
@@ -206,9 +206,8 @@ func _set_angle(deg: float) -> void:
 
 
 func _update_inset_camera() -> void:
-	if not inset_cam or not moon:
+	if not inset_cam or not moon or moon.position.length_squared() < 0.001:
 		return
-	var a := deg_to_rad(angle_deg)
 	var moon_dir := moon.position.normalized()
 	var offset := moon_dir * (EARTH_RADIUS + 0.35) + Vector3(0, 0.05, 0)
 	var up := Vector3.UP if absf(moon_dir.dot(Vector3.UP)) < 0.98 else Vector3.FORWARD
@@ -255,14 +254,15 @@ func _phase_kannada(name: String) -> String:
 func _update_readout() -> void:
 	var p := _phase()
 	var hide := not completed and challenge_index < challenges.size()
+	var fs := 18 if UI.is_portrait() else 24
 	if phase_label:
 		if hide:
 			phase_label.text = "PHASE HIDDEN"
-			phase_label.add_theme_font_size_override("font_size", 24)
+			phase_label.add_theme_font_size_override("font_size", fs)
 			phase_label.add_theme_color_override("font_color", G.VERMILION)
 		else:
 			phase_label.text = str(p["name"])
-			phase_label.add_theme_font_size_override("font_size", 24)
+			phase_label.add_theme_font_size_override("font_size", fs)
 			phase_label.add_theme_color_override("font_color", G.CREAM)
 	if illum_label:
 		illum_label.text = "" if hide else "%d%% of the face lit" % int(round(float(p["illum"]) * 100.0))
@@ -318,7 +318,7 @@ func _build_ui() -> void:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body.add_child(v)
 		v.add_child(UI.spacer(true, true))
-		panel_root.custom_minimum_size = Vector2(0, clampf(UI.viewport_size().y * 0.56, 320, 500))
+		panel_root.custom_minimum_size = Vector2(0, clampf(UI.viewport_size().y * 0.53, 335, 460))
 		panel_root.size_flags_vertical = Control.SIZE_SHRINK_END
 		v.add_child(panel_root)
 	else:
@@ -353,28 +353,22 @@ func _panel() -> PanelContainer:
 func _fill_panel() -> void:
 	for c in panel_root.get_children():
 		c.queue_free()
-	var outer := UI.vbox(6)
+	var outer := UI.vbox(4 if UI.is_portrait() else 6)
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_root.add_child(outer)
 	var scroll := UI.scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if UI.is_portrait():
+		scroll.custom_minimum_size = Vector2(0, 88)
 	outer.add_child(scroll)
 	var v := UI.vbox(5)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(v)
 
-	var head := UI.hbox(8)
-	v.add_child(head)
-	head.add_child(UI.sticker("FROM EARTH", G.TEAL, G.INK, 0.0))
-	head.add_child(UI.spacer())
-
-
-	var center_frame := CenterContainer.new()
-	v.add_child(center_frame)
 	var frame := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.039, 0.063, 0.11, 1.0)
-	sb.border_color = G.CREAM
+	sb.bg_color = Color(0.060, 0.055, 0.048, 1.0)
+	sb.border_color = Color(Design.PHOSPHOR, 0.34)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(0)
 	sb.shadow_color = Color(0, 0, 0, 0.55)
@@ -385,10 +379,11 @@ func _fill_panel() -> void:
 	sb.content_margin_top = 2
 	sb.content_margin_bottom = 2
 	frame.add_theme_stylebox_override("panel", sb)
-	var side := 138 if not UI.is_portrait() else 92
+	var side := 138 if not UI.is_portrait() else 76
 	frame.custom_minimum_size = Vector2(side, side)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.clip_contents = true
-	center_frame.add_child(frame)
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
 	svc.custom_minimum_size = Vector2(side, side)
@@ -397,32 +392,55 @@ func _fill_panel() -> void:
 	inset_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	frame.add_child(svc)
 
-	phase_label = UI.label("Waxing Crescent", 24, G.CREAM, "display")
+	phase_label = UI.label("Waxing Crescent", 18 if UI.is_portrait() else 24, G.CREAM, "display")
 	phase_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(phase_label)
 	phase_kn_label = UI.label("", 14, Color(G.GOLD, 0.85), "kannada")
-	if not UI.is_compact():
-		v.add_child(phase_kn_label)
 	illum_label = UI.label("", 13, G.MUTED)
-	v.add_child(illum_label)
 	note_label = UI.label("", 12, Color(G.MUTED, 0.9))
 	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note_label.max_lines_visible = 2
 	note_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if not UI.is_compact():
-		v.add_child(note_label)
+
+	if UI.is_portrait():
+		var earth_row := UI.hbox(12)
+		earth_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(earth_row)
+		earth_row.add_child(frame)
+		var meta := UI.vbox(4)
+		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		earth_row.add_child(meta)
+		meta.add_child(UI.sticker("FROM EARTH", G.TEAL, G.INK, 0.0))
+		meta.add_child(phase_label)
+		meta.add_child(illum_label)
+	else:
+		var head := UI.hbox(8)
+		v.add_child(head)
+		head.add_child(UI.sticker("FROM EARTH", G.TEAL, G.INK, 0.0))
+		head.add_child(UI.spacer())
+		var center_frame := CenterContainer.new()
+		v.add_child(center_frame)
+		center_frame.add_child(frame)
+		v.add_child(phase_label)
+		if not UI.is_compact():
+			v.add_child(phase_kn_label)
+		v.add_child(illum_label)
+		if not UI.is_compact():
+			v.add_child(note_label)
 
 	v.add_child(UI.divider())
 
 	# The task and its controls stay pinned below the scroll: a student must
 	# never be able to press Check without seeing the prompt on a phone.
 	outer.add_child(UI.micro("YOUR MOVE", G.GOLD, 8))
-	prompt_label = UI.label("", 19, G.CREAM, "display")
+	prompt_label = UI.label("", 16 if UI.is_portrait() else 19, G.CREAM, "display")
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	outer.add_child(prompt_label)
+	outer.add_child(UI.micro("STEPS", Color(Design.MUTED, 0.82), 8))
 	progress_row = UI.hbox(5)
 	outer.add_child(progress_row)
 
+	outer.add_child(UI.micro("ORBIT", Color(Design.PHOSPHOR, 0.82), 9))
 	slider = HSlider.new()
 	slider.min_value = 0
 	slider.max_value = 360
@@ -441,25 +459,27 @@ func _fill_panel() -> void:
 
 	var row := UI.hbox(6)
 	outer.add_child(row)
-	var minus := UI.ghost_button("‹ Earlier", 14)
-	minus.custom_minimum_size = Vector2(88, 40)
+	var step_btn_w := 80 if UI.is_portrait() else 88
+	var step_btn_h := 38 if UI.is_portrait() else 40
+	var minus := UI.ghost_button("‹ Earlier", 13 if UI.is_portrait() else 14)
+	minus.custom_minimum_size = Vector2(step_btn_w, step_btn_h)
 	minus.pressed.connect(func():
 		Sfx.play("click")
 		_set_angle(angle_deg - 15.0 * ORBIT_SIGN))
 	row.add_child(minus)
-	var plus := UI.ghost_button("Later ›", 14)
-	plus.custom_minimum_size = Vector2(88, 40)
+	var plus := UI.ghost_button("Later ›", 13 if UI.is_portrait() else 14)
+	plus.custom_minimum_size = Vector2(step_btn_w, step_btn_h)
 	plus.pressed.connect(func():
 		Sfx.play("click")
 		_set_angle(angle_deg + 15.0 * ORBIT_SIGN))
 	row.add_child(plus)
-	hint_btn = UI.ghost_button("Hint", 15)
+	hint_btn = UI.ghost_button("Hint", 14 if UI.is_portrait() else 15)
 	hint_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_btn.pressed.connect(_hint)
 	row.add_child(hint_btn)
 
-	check_btn = UI.button("Check my Moon", true, 17)
-	check_btn.custom_minimum_size = Vector2(0, 48)
+	check_btn = UI.button("Check my Moon", true, 16 if UI.is_portrait() else 17)
+	check_btn.custom_minimum_size = Vector2(0, 42 if UI.is_portrait() else 48)
 	check_btn.pressed.connect(_check)
 	outer.add_child(check_btn)
 	if UI.is_compact():
@@ -469,9 +489,10 @@ func _fill_panel() -> void:
 
 	feedback_label = UI.label("", 12, G.GOLD)
 	feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback_label.max_lines_visible = 4
+	feedback_label.max_lines_visible = 3 if UI.is_portrait() else 4
 	feedback_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	feedback_label.custom_minimum_size = Vector2(0, 64)
+	feedback_label.custom_minimum_size = Vector2(0, 0 if UI.is_portrait() else 64)
+	feedback_label.visible = not UI.is_portrait()
 	outer.add_child(feedback_label)
 
 	_update_challenge_ui()
@@ -519,6 +540,7 @@ func _check() -> void:
 
 	if ok:
 		attempts = 0
+		feedback_label.visible = true
 		feedback_label.add_theme_color_override("font_color", G.TEAL)
 		feedback_label.text = "%s. %s" % [str(p["name"]), _why(target)]
 		Sfx.play("success")
@@ -532,6 +554,7 @@ func _check() -> void:
 		attempts += 1
 		Sfx.play("soft_error")
 		Juice.stamp("NOT YET — LOOK AGAIN", G.VERMILION, G.CREAM)
+		feedback_label.visible = true
 		feedback_label.add_theme_color_override("font_color", G.ROSE)
 		feedback_label.text = _nudge(target, p)
 
@@ -578,6 +601,7 @@ func _hint() -> void:
 		"full": target_angle = 0.0
 		"waning_crescent": target_angle = 220.0
 	_set_angle(target_angle)
+	feedback_label.visible = true
 	feedback_label.add_theme_color_override("font_color", G.GOLD)
 	feedback_label.text = "Hint: this is the geometry. Now press Check my Moon."
 	Sfx.play("chime")
@@ -594,7 +618,7 @@ func _show_finish_card() -> void:
 	overlay.theme = UI.theme()
 	ui_root.add_child(overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.02, 0.05, 0.86)
+	dim.color = Color(0.030, 0.028, 0.024, 0.86)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
@@ -647,9 +671,9 @@ func _place_camera() -> void:
 	if not cam:
 		return
 	if UI.is_portrait():
-		cam.position = Vector3(-2.5, 18, 24)
-		cam.fov = 78.0
-		cam.look_at(Vector3(0, -5.0, 0), Vector3.UP)
+		cam.position = Vector3(-2.0, 16.5, 22.0)
+		cam.fov = 72.0
+		cam.look_at(Vector3(-2.5, -10.5, 0), Vector3.UP)
 	else:
 		cam.position = Vector3(0, 16, 20)
 		cam.fov = 60.0

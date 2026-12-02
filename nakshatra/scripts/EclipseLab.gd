@@ -74,20 +74,26 @@ func _build_ui() -> void:
 	_diagram.draw.connect(_draw_diagram)
 	body.add_child(_diagram)
 
-	_panel = UI.panel(18, 0.94)
+	_panel = UI.panel(16 if UI.is_compact() else 18, 0.94)
 	_panel.custom_minimum_size = Vector2(360 if not UI.is_compact() else 0, 0)
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_panel)
+	var scroll := UI.scroll()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel.add_child(scroll)
 	_panel_box = UI.vbox(9)
-	_panel.add_child(_panel_box)
+	_panel_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_panel_box)
 	_fill_panel()
 
 
 func _fill_panel() -> void:
 	for c in _panel_box.get_children():
 		c.queue_free()
-	_panel_box.add_child(UI.micro("BONUS SKY NOTE  ·  ECLIPSES", Color(G.GOLD, 0.95), 9))
-	var head := UI.heading(_copy("title", "Why isn't there an eclipse every month?"), 25)
+	var kicker := UI.micro("BONUS SKY NOTE  ·  ECLIPSES", Color(G.GOLD, 0.95), 9)
+	kicker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_box.add_child(kicker)
+	var head := UI.heading(_copy("title", "Why isn't there an eclipse every month?"), 21 if UI.is_compact() else 25)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(head)
 	var idea := UI.label(_copy("big_idea", "The Moon's orbit is tilted by about 5°. Most new and full moons pass above or below the Sun–Earth line."), 14, Color(G.MUTED, 0.98))
@@ -96,7 +102,9 @@ func _fill_panel() -> void:
 	var modes := UI.hbox(6)
 	_panel_box.add_child(modes)
 	var group := ButtonGroup.new()
-	_solar_btn = UI.button("Solar eclipse", false, 14)
+	var compact := UI.is_compact()
+	_solar_btn = UI.button("Solar" if compact else "Solar eclipse", false, 14)
+	_solar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_solar_btn.toggle_mode = true
 	_solar_btn.button_group = group
 	_solar_btn.button_pressed = mode == "solar"
@@ -104,7 +112,8 @@ func _fill_panel() -> void:
 		if on:
 			_set_mode("solar"))
 	modes.add_child(_solar_btn)
-	_lunar_btn = UI.button("Lunar eclipse", false, 14)
+	_lunar_btn = UI.button("Lunar" if compact else "Lunar eclipse", false, 14)
+	_lunar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lunar_btn.toggle_mode = true
 	_lunar_btn.button_group = group
 	_lunar_btn.button_pressed = mode == "lunar"
@@ -145,8 +154,9 @@ func _fill_panel() -> void:
 	fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(fact)
 	var model := UI.micro("SIMPLIFIED MODEL  ·  NASA/GSFC GEOMETRY", Color(G.MUTED, 0.65), 8)
+	model.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(model)
-	var back := UI.ghost_button("Back to the Moon lab  ›", 12)
+	var back := UI.ghost_button("Moon lab  ›" if UI.is_compact() else "Back to the Moon lab  ›", 12)
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(func(): Router.go("res://scenes/MoonLab.tscn"))
 	_panel_box.add_child(back)
@@ -266,7 +276,7 @@ func _draw_diagram() -> void:
 	_diagram.draw_string(font, earth + Vector2(-22, 48), "EARTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(G.MUTED))
 	if w > 500.0:
 		_diagram.draw_string(font, moon + Vector2(-18, -20), "MOON", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(G.GOLD))
-	_diagram.draw_string(font, Vector2(earth.x - 34, h - 8), "SIMPLIFIED MODEL  ·  NOT TO SCALE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(G.MUTED, 0.7))
+	_diagram.draw_string(font, Vector2(0, h - 8), "SIMPLIFIED MODEL  ·  NOT TO SCALE", HORIZONTAL_ALIGNMENT_CENTER, w, 9, Color(G.MUTED, 0.7))
 
 
 class SkyBackdrop extends Control:

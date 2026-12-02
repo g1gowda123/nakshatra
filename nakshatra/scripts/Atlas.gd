@@ -195,21 +195,26 @@ func _fill_panel() -> void:
 	scale_row.add_child(time_value_label)
 	v.add_child(scale_row)
 
+	var compact := UI.is_compact()
 	var toggles := UI.hbox(6)
 	v.add_child(toggles)
-	var lines_btn := UI.ghost_button("Lines: on" if sky.show_modern else "Lines: off", 12)
+	var lines_txt := ("Lines: " if not compact else "Lines ") + ("on" if sky.show_modern else "off")
+	var lines_btn := UI.ghost_button(lines_txt, 11 if compact else 12)
 	lines_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines_btn.pressed.connect(func():
 		sky.set_modern_lines(not sky.show_modern)
 		_build_ui())
 	toggles.add_child(lines_btn)
-	var nak_btn := UI.ghost_button("Nakshatras: on" if sky.show_nakshatra else "Nakshatras: off", 12)
+	var nak_txt := ("Nakshatras: " if not compact else "Naks ") + ("on" if sky.show_nakshatra else "off")
+	var nak_btn := UI.ghost_button(nak_txt, 11 if compact else 12)
 	nak_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nak_btn.pressed.connect(func():
 		sky.set_nakshatra_lines(not sky.show_nakshatra)
 		_build_ui())
 	toggles.add_child(nak_btn)
-	var labels_btn := UI.ghost_button("Labels: on" if sky.show_labels else "Labels: off", 12)
+	var lbl_txt := ("Labels: " if not compact else "Lbls ") + ("on" if sky.show_labels else "off")
+	var labels_btn := UI.ghost_button(lbl_txt, 11 if compact else 12)
+	labels_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	labels_btn.pressed.connect(func():
 		sky.set_labels(not sky.show_labels)
 		_build_ui())
@@ -217,7 +222,7 @@ func _fill_panel() -> void:
 
 	var row := UI.hbox(6)
 	v.add_child(row)
-	var real := UI.ghost_button("Real sky", 12)
+	var real := UI.ghost_button("Real sky", 11 if compact else 12)
 	real.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	real.pressed.connect(func():
 		guided = false
@@ -226,7 +231,8 @@ func _fill_panel() -> void:
 		cam.rotation = Vector3.ZERO
 		_build_ui())
 	row.add_child(real)
-	var reset := UI.ghost_button("Face south", 12)
+	var reset := UI.ghost_button("South" if compact else "Face south", 11 if compact else 12)
+	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.pressed.connect(func():
 		cam.rotation = Vector3.ZERO
 		guided = false
@@ -235,7 +241,7 @@ func _fill_panel() -> void:
 
 	v.add_child(UI.rule(Color(G.GOLD, 0.2), 1))
 	info_title = UI.heading("Tap a star", 22)
-	info_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(info_title)
 	info_body = UI.rich("Drag to look around. Tap any dot to find out what it is. The gold lines are the 88 constellations; the teal lines are the 28 nakshatras.\n\nPress [b]T[/b] for a short list of what is up tonight.", 12, Color(G.MUTED, 0.95))
 	v.add_child(info_body)
@@ -347,7 +353,7 @@ func _show_constellations() -> void:
 	overlay.theme = UI.theme()
 	ui_root.add_child(overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0.015, 0.012, 0.008, 0.86)
+	dim.color = Color(0.030, 0.028, 0.024, 0.86)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(e):

@@ -61,8 +61,8 @@ func _build_world() -> void:
 	if sky.env and sky.env.environment:
 		sky.env.environment.ambient_light_energy = 0.25
 	if sky.sky_material:
-		sky.sky_material.set_shader_parameter("horizon_color", Color(0.02, 0.03, 0.07))
-		sky.sky_material.set_shader_parameter("glow_color", Color(0.03, 0.03, 0.04))
+		sky.sky_material.set_shader_parameter("horizon_color", Color(0.035, 0.030, 0.026))
+		sky.sky_material.set_shader_parameter("glow_color", Color(0.045, 0.038, 0.030))
 		sky.sky_material.set_shader_parameter("milky_strength", 0.28)
 
 	cam = Camera3D.new()
@@ -98,7 +98,7 @@ func _build_world() -> void:
 	sun_lab.pixel_size = 0.018
 	sun_lab.modulate = G.GOLD
 	sun_lab.outline_size = 6
-	sun_lab.outline_modulate = Color(0.01, 0.02, 0.05, 0.9)
+	sun_lab.outline_modulate = Color(0.030, 0.028, 0.024, 0.9)
 	sun_lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sun_lab.no_depth_test = true
 	sun_lab.position = Vector3(0, 3.5, 0)
@@ -152,7 +152,7 @@ func _build_world() -> void:
 		plab.pixel_size = 0.018
 		plab.modulate = Color(0.95, 0.90, 0.78, 0.85)
 		plab.outline_size = 5
-		plab.outline_modulate = Color(0.01, 0.02, 0.05, 0.9)
+		plab.outline_modulate = Color(0.030, 0.028, 0.024, 0.9)
 		plab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		plab.no_depth_test = true
 		var lift := 0.55
@@ -413,13 +413,13 @@ func _fill_panel() -> void:
 	v.add_child(UI.divider())
 
 	fact_title = UI.label("Tap a planet", 22, G.CREAM, "serif")
-	fact_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	fact_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(fact_title)
 	fact_body = UI.rich("The orrery is a diagram, not a photograph: planet sizes and orbit spacing are compressed so they can share a screen. Use the Scale and Sizes buttons for the honest numbers.", 13, G.MUTED)
 	v.add_child(fact_body)
 
 	var chip_grid := GridContainer.new()
-	chip_grid.columns = 4
+	chip_grid.columns = 2 if UI.is_compact() else 4
 	chip_grid.add_theme_constant_override("h_separation", 4)
 	chip_grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(chip_grid)
@@ -433,15 +433,16 @@ func _fill_panel() -> void:
 
 	var tools := UI.hbox(6)
 	v.add_child(tools)
-	var scale := UI.ghost_button("Scale", 13)
+	var tool_fs := 11 if UI.is_compact() else 13
+	var scale := UI.ghost_button("Scale", tool_fs)
 	scale.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scale.pressed.connect(_show_scale)
 	tools.add_child(scale)
-	var sizes := UI.ghost_button("Sizes", 13)
+	var sizes := UI.ghost_button("Sizes", tool_fs)
 	sizes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sizes.pressed.connect(_show_sizes)
 	tools.add_child(sizes)
-	var data := UI.ghost_button("Data", 13)
+	var data := UI.ghost_button("Data", tool_fs)
 	data.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	data.pressed.connect(_show_data)
 	tools.add_child(data)
@@ -578,7 +579,7 @@ func _show_scale() -> void:
 	overlay.theme = UI.theme()
 	ui_root.add_child(overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0.008, 0.015, 0.036, 0.9)
+	dim.color = Color(0.030, 0.028, 0.024, 0.9)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
@@ -640,7 +641,7 @@ func _show_sizes() -> void:
 	overlay.theme = UI.theme()
 	ui_root.add_child(overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0.008, 0.015, 0.036, 0.9)
+	dim.color = Color(0.030, 0.028, 0.024, 0.9)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()

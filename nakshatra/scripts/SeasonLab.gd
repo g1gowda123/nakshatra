@@ -58,8 +58,8 @@ func _build_world() -> void:
 	if sky.env and sky.env.environment:
 		sky.env.environment.ambient_light_energy = 0.22
 	if sky.sky_material:
-		sky.sky_material.set_shader_parameter("horizon_color", Color(0.02, 0.03, 0.07))
-		sky.sky_material.set_shader_parameter("glow_color", Color(0.03, 0.03, 0.04))
+		sky.sky_material.set_shader_parameter("horizon_color", Color(0.035, 0.030, 0.026))
+		sky.sky_material.set_shader_parameter("glow_color", Color(0.045, 0.038, 0.030))
 		sky.sky_material.set_shader_parameter("milky_strength", 0.28)
 
 	cam = Camera3D.new()
@@ -208,7 +208,7 @@ func _add_orbit_label(text: String, angle: float, color: Color) -> void:
 	l.pixel_size = 0.012
 	l.modulate = color
 	l.outline_size = 6
-	l.outline_modulate = Color(0.01, 0.02, 0.05, 0.9)
+	l.outline_modulate = Color(0.030, 0.028, 0.024, 0.9)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.position = Vector3(cos(angle) * (ORBIT_R + 3.2), 0.85, sin(angle) * (ORBIT_R + 3.2))
@@ -390,7 +390,9 @@ func _fill_panel() -> void:
 	v.add_child(ts)
 
 	v.add_child(UI.divider())
-	v.add_child(UI.micro("YOUR VIEW FROM KARNATAKA (13°N)", Color(G.GOLD, 0.9), 8))
+	var view_lbl := UI.micro("VIEW FROM KARNATAKA (13°N)" if UI.is_compact() else "YOUR VIEW FROM KARNATAKA (13°N)", Color(G.GOLD, 0.9), 8)
+	view_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(view_lbl)
 	var day_row := UI.hbox(8)
 	v.add_child(day_row)
 	var dl := UI.label("Daylight", 12, G.MUTED)
@@ -442,7 +444,7 @@ func _fill_panel() -> void:
 
 	var tools := UI.hbox(6)
 	v.add_child(tools)
-	var reset := UI.ghost_button("Reset tilt to 23.4°", 12)
+	var reset := UI.ghost_button("Reset 23.4°" if UI.is_compact() else "Reset tilt to 23.4°", 12)
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.pressed.connect(func():
 		tilt = 23.4
@@ -450,7 +452,8 @@ func _fill_panel() -> void:
 		_update_positions()
 		_update_meters())
 	tools.add_child(reset)
-	var notilt := UI.ghost_button("No tilt at all", 12)
+	var notilt := UI.ghost_button("0° tilt" if UI.is_compact() else "No tilt at all", 12)
+	notilt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notilt.pressed.connect(func():
 		tilt = 0.0
 		ts.value = 0.0
