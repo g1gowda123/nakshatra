@@ -51,6 +51,9 @@ func _ready() -> void:
 	_flare = args.has("--flare")
 	_quiz = args.has("--quiz")
 	_skip_briefing = args.has("--skip-briefing")
+	for a in args:
+		if str(a).begins_with("--lang="):
+			G.lang = str(a).get_slice("=", 1)
 
 	if _skip_briefing or _demo:
 		for id in G.MODULES:

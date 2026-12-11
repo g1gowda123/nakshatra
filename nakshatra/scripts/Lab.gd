@@ -25,9 +25,16 @@ var card_list: VBoxContainer
 var lanterns: Dictionary = {}
 var note_title: Label
 var note_body: Label
+var note_kicker: Label
 var _wheel_done: Array = []
 var _selected_id := ""
 var _node_buttons: Dictionary = {}
+var _wheel_ring: Control
+var _wheel_center := Vector2.ZERO
+var _wheel_radius := 1.0
+var _wheel_drag := false
+var _wheel_drag_angle := 0.0
+var _selected_index := 0
 var _hovered_id := ""
 var _pointer := Vector2(-1, -1)
 var _portrait := false
@@ -36,6 +43,7 @@ var _move_t := 0.0
 var _base_cam_pos := Vector3(0, 6.4, 17.0)
 var _base_look := Vector3(0, 4.0, -2.0)
 var _story_overlay: Control
+var _menu_overlay: Control
 
 
 func _ready() -> void:
@@ -424,6 +432,7 @@ func _build_ui() -> void:
 	if ui_root:
 		ui_root.queue_free()
 	_story_overlay = null
+	_menu_overlay = null
 	_node_buttons.clear()
 	_selected_id = ""
 	ui_root = Control.new()
@@ -490,10 +499,7 @@ func _top_bar() -> Control:
 		Sfx.play("click")
 		Router.go("res://scenes/DayShadowLab.tscn"))
 	row.add_child(shadows)
-	var lang := UI.link_button("ಕನ್ನಡ" if G.lang == "en" else "EN", 10 if compact else 11, Design.PHOSPHOR)
-	lang.pressed.connect(func():
-		Sfx.play("click")
-		G.toggle_lang())
+	var lang := UI.language_button(10 if compact else 11)
 	row.add_child(lang)
 	var menu := UI.link_button(G.t("Menu", "ಮೆನು"), 10 if compact else 12, Color(G.CREAM, 0.76))
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -519,18 +525,22 @@ func _go_seminar() -> void:
 
 
 func _show_menu() -> void:
+	if _menu_overlay:
+		return
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.theme = UI.theme()
 	ui_root.add_child(overlay)
+	_menu_overlay = overlay
 	var dim := ColorRect.new()
 	dim.color = Color(0.030, 0.028, 0.024, 0.82)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed:
-			overlay.queue_free())
+			overlay.queue_free()
+			_menu_overlay = null)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -547,38 +557,38 @@ func _show_menu() -> void:
 	v.add_child(UI.rule(Color(G.INK, 0.22), 1))
 	var shadows := UI.ink_button(G.t("Sun, Day & Shadows (Class 4)", "ಸೂರ್ಯ ಮತ್ತು ನೆರಳು (4ನೇ ತರಗತಿ)"), true, 14)
 	shadows.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		Router.go("res://scenes/DayShadowLab.tscn"))
 	v.add_child(shadows)
 	var present := UI.ink_button(G.t("Seminar mode", "ತರಗತಿ ಸ್ಲೈಡ್"), false, 15)
 	present.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		_go_seminar())
 	v.add_child(present)
 	var atlas := UI.ink_button(G.t("Sky Atlas", "ನಕ್ಷತ್ರ ನಕ್ಷೆ"), false, 15)
 	atlas.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		Router.go("res://scenes/Atlas.tscn"))
 	v.add_child(atlas)
 	var guide := UI.ink_button(G.t("Field Guide", "ಪದಕೋಶ"), false, 15)
 	guide.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		G.show_field_guide())
 	v.add_child(guide)
 	var story := UI.ink_button(G.t("The Story", "ಕಥೆ"), false, 15)
 	story.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		_show_story())
 	v.add_child(story)
 	var lang := UI.ink_button("ಕನ್ನಡ  /  English  (" + ("ಕನ್ನಡ" if G.lang == "kn" else "EN") + ")", false, 14)
 	lang.pressed.connect(func():
-		overlay.queue_free()
+		_close_menu()
 		G.toggle_lang())
 	v.add_child(lang)
 	var crt_btn := UI.ink_button(G.t("CRT look: ", "CRT ಪರದೆ: ") + (G.t("Subtle", "ಸೌಮ್ಯ") if G.crt_on else G.t("Off", "ಆಫ್")), false, 14)
 	crt_btn.pressed.connect(func():
 		G.set_crt(not G.crt_on)
-		overlay.queue_free()
+		_close_menu()
 		_show_menu())
 	v.add_child(crt_btn)
 	var snd := UI.ink_button(G.t("Sound: ", "ಧ್ವನಿ: ") + (G.t("On", "ಆನ್") if G.sound_on else G.t("Off", "ಆಫ್")), false, 15)
@@ -586,7 +596,7 @@ func _show_menu() -> void:
 		G.sound_on = not G.sound_on
 		G.save_game()
 		Sfx.apply_sound_setting()
-		overlay.queue_free()
+		_close_menu()
 		_show_menu())
 	v.add_child(snd)
 	var motion := UI.ink_button(G.t("Motion: ", "ಚಲನೆ: ") + (G.t("Reduced", "ಕಡಿಮೆ") if G.reduced_motion else G.t("Full", "ಪೂರ್ಣ")), false, 15)
@@ -595,13 +605,19 @@ func _show_menu() -> void:
 		G.save_game()
 		if Crt:
 			Crt.apply_setting()
-		overlay.queue_free()
+		_close_menu()
 		_show_menu())
 	v.add_child(motion)
 	v.add_child(UI.rule(Color(G.INK, 0.15), 1))
 	var close := UI.ink_button(G.t("Close", "ಮುಚ್ಚು"), true, 15)
-	close.pressed.connect(func(): overlay.queue_free())
+	close.pressed.connect(func(): _close_menu())
 	v.add_child(close)
+
+
+func _close_menu() -> void:
+	if _menu_overlay:
+		_menu_overlay.queue_free()
+		_menu_overlay = null
 
 
 func _star_wheel(mid: Control) -> void:
@@ -611,25 +627,34 @@ func _star_wheel(mid: Control) -> void:
 	mid.add_child(holder)
 
 	var compact := UI.is_compact()
-	var wheel_size := clampf(minf(UI.viewport_size().x, UI.viewport_size().y) * 0.84, 340.0, 500.0)
+	var wheel_size := 0.0
+	if UI.is_portrait():
+		wheel_size = clampf(minf(UI.viewport_size().x * 0.92, UI.viewport_size().y * 0.60), 330.0, 640.0)
+	else:
+		wheel_size = clampf(minf(UI.viewport_size().x, UI.viewport_size().y) * 0.86, 340.0, 540.0)
 	var wheel := Control.new()
 	wheel.custom_minimum_size = Vector2(wheel_size, wheel_size)
+	# The wheel catches drags on the empty orbit; the medallions keep their clicks.
+	wheel.mouse_filter = Control.MOUSE_FILTER_STOP
+	wheel.gui_input.connect(_on_wheel_input.bind(wheel_size))
 	holder.add_child(wheel)
+
+	_wheel_center = Vector2(wheel_size, wheel_size) * 0.5
+	_wheel_radius = wheel_size * 0.40
 
 	_wheel_done = []
 	for id in ORDER:
 		_wheel_done.append(G.is_done(id))
-	var ring: Control = preload("res://scripts/StarWheel.gd").new()
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ring.done = _wheel_done
-	wheel.add_child(ring)
+	_wheel_ring = preload("res://scripts/StarWheel.gd").new()
+	_wheel_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_wheel_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wheel_ring.done = _wheel_done
+	wheel.add_child(_wheel_ring)
 
-	var center := wheel_size * 0.5
-	var radius := wheel_size * 0.38
-	var node_size := 84.0 if not compact else 76.0
+	var node_size := clampf(wheel_size * 0.17, 64.0, 92.0)
 	for i in ORDER.size():
 		var id := str(ORDER[i])
-		var btn := _node_button(id, i, Vector2(center, center), radius, node_size)
+		var btn := _node_button(id, i, _wheel_center, _wheel_radius, node_size)
 		_node_buttons[id] = btn
 		wheel.add_child(btn)
 
@@ -639,28 +664,39 @@ func _star_wheel(mid: Control) -> void:
 	note_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wheel.add_child(note_box)
 	var pad := VBoxContainer.new()
-	pad.add_theme_constant_override("separation", 4)
+	pad.add_theme_constant_override("separation", 6)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note_box.add_child(pad)
 
-	note_title = UI.label("", 26 if not compact else 20, Design.CREAM, "display")
+	note_kicker = UI.tracked("EXHIBIT 01", 9, Color(G.GOLD, 0.80), 2)
+	note_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note_kicker.autowrap_mode = TextServer.AUTOWRAP_OFF
+	note_kicker.custom_minimum_size = Vector2(wheel_size * 0.46, 0)
+	note_kicker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pad.add_child(note_kicker)
+
+	note_title = UI.label("", 30 if not compact else 26, Design.CREAM, "display")
 	note_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	note_title.clip_text = true
+	note_title.clip_text = false
 	note_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	note_title.custom_minimum_size = Vector2(wheel_size * 0.72, 0)
+	note_title.custom_minimum_size = Vector2(wheel_size * 0.46, 36 if not compact else 28)
 	pad.add_child(note_title)
 
-	note_body = UI.label("", 16 if not compact else 14, Color(Design.PHOSPHOR, 0.88), "mono")
+	note_body = UI.label("", 14 if not compact else 12, Color(Design.CREAM, 0.72), "body")
 	note_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note_body.autowrap_mode = TextServer.AUTOWRAP_OFF
-	note_body.clip_text = true
+	note_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note_body.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	note_body.custom_minimum_size = Vector2(wheel_size * 0.52, 0)
+	note_body.custom_minimum_size = Vector2(wheel_size * 0.44, 0)
 	pad.add_child(note_body)
 
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 10)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(gap)
+
 	var open := UI.button(G.t("Open", "ತೆರೆಯಿರಿ"), true, 15)
-	open.custom_minimum_size = Vector2(132, 42)
+	open.custom_minimum_size = Vector2(136, 42)
 	open.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	open.pressed.connect(func():
 		if _selected_id != "":
@@ -669,7 +705,51 @@ func _star_wheel(mid: Control) -> void:
 	pad.add_child(open)
 
 	var first := _first_incomplete()
-	_note_update(first if first != "" else str(ORDER[0]))
+	var start_id := first if first != "" else str(ORDER[0])
+	_set_selection(_index_of(start_id))
+
+
+func _index_of(id: String) -> int:
+	var i := ORDER.find(id)
+	return i if i >= 0 else 0
+
+
+func _set_selection(index: int) -> void:
+	_selected_index = wrapi(index, 0, 7)
+	if _wheel_ring:
+		_wheel_ring.selected = _selected_index
+		_wheel_ring.queue_redraw()
+	_note_update(str(ORDER[_selected_index]))
+
+
+func _step_selection(dir: int) -> void:
+	_set_selection(_selected_index + dir)
+	Sfx.play("tick", -30.0, randf_range(0.94, 1.10))
+
+
+func _on_wheel_input(event: InputEvent, wheel_size: float) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_step_selection(-1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_step_selection(1)
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			_wheel_drag = true
+			_wheel_drag_angle = _angle_at(event.position, wheel_size)
+	elif event is InputEventMouseMotion and _wheel_drag:
+		var a := _angle_at(event.position, wheel_size)
+		var idx := int(round((a + PI * 0.5) / (TAU / 7.0)))
+		idx = wrapi(idx, 0, 7)
+		if idx != _selected_index:
+			_set_selection(idx)
+	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_wheel_drag = false
+	elif event is InputEventScreenTouch:
+		_wheel_drag = event.pressed
+
+
+func _angle_at(pos: Vector2, wheel_size: float) -> float:
+	return (pos - Vector2(wheel_size, wheel_size) * 0.5).angle()
 
 
 func _node_icon(id: String) -> TextureRect:
@@ -693,24 +773,27 @@ func _node_icon(id: String) -> TextureRect:
 func _node_button(id: String, index: int, center: Vector2, radius: float, node_size: float) -> Button:
 	var done := G.is_done(id)
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
+	b.circular = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size = Vector2(node_size, node_size)
+	b.tooltip_text = str(G.module_info(id).get("title", id))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0, 0, 0, 0.0)
-	normal.border_color = Color(G.GOLD, 0.68 if done else 0.42)
-	normal.set_border_width_all(3)
+	normal.bg_color = Color(0.045, 0.042, 0.036, 0.55 if done else 0.40)
+	normal.border_color = Color(G.GOLD, 0.44 if done else 0.26)
+	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(int(node_size * 0.5))
 	normal.content_margin_left = 0
 	normal.content_margin_right = 0
 	normal.content_margin_top = 0
 	normal.content_margin_bottom = 0
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(G.GOLD, 0.16)
-	hover.border_color = Color(G.GOLD, 0.95)
+	hover.bg_color = Color(G.GOLD, 0.14)
+	hover.border_color = Color(G.GOLD, 0.92)
+	hover.set_border_width_all(2)
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(G.VERMILION, 0.22)
-	pressed.border_color = Color(G.VERMILION, 0.72)
+	pressed.bg_color = Color(G.GOLD, 0.22)
+	pressed.border_color = Color(Design.PHOSPHOR, 0.72)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
@@ -718,22 +801,44 @@ func _node_button(id: String, index: int, center: Vector2, radius: float, node_s
 
 	var icon := _node_icon(id)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var icon_pad := int(round(node_size * 0.16))
+	var icon_pad := int(round(node_size * 0.12))
 	icon.offset_left = icon_pad
 	icon.offset_top = icon_pad
 	icon.offset_right = -icon_pad
 	icon.offset_bottom = -icon_pad
-	icon.modulate = Color(1.0, 1.0, 1.0, 1.0 if done else 0.82)
+	icon.modulate = Color(1.0, 1.0, 1.0, 0.94 if done else 0.78)
 	b.add_child(icon)
 
 	var angle := -PI * 0.5 + TAU * float(index) / 7.0
 	var pos := center + Vector2(cos(angle), sin(angle)) * radius
 	b.position = pos - Vector2(node_size, node_size) * 0.5
-	b.mouse_entered.connect(func(): _note_update(id))
+	b.mouse_entered.connect(func():
+		if _wheel_ring:
+			_wheel_ring.hovered = index
+			_wheel_ring.queue_redraw()
+		Sfx.play("tick", -34.0, randf_range(1.0, 1.14))
+		_note_preview(id))
+	b.mouse_exited.connect(func():
+		if _wheel_ring:
+			_wheel_ring.hovered = -1
+			_wheel_ring.queue_redraw())
 	b.pressed.connect(func():
 		Sfx.play("click")
 		_open_module(id))
 	return b
+
+
+func _note_preview(id: String) -> void:
+	# Hover previews the exhibit in the centre without changing the selection.
+	if note_title == null:
+		return
+	var info := G.module_info(id)
+	var kn_t := str(info.get("kannada", ""))
+	if G.lang == "kn" and kn_t != "":
+		note_title.text = kn_t
+	else:
+		note_title.text = str(info.get("title", id))
+	note_body.text = str(info.get("prompt", info.get("blurb", "")))
 
 
 func _note_update(id: String) -> void:
@@ -741,38 +846,50 @@ func _note_update(id: String) -> void:
 		return
 	var info := G.module_info(id)
 	_selected_id = id
+	_selected_index = _index_of(id)
+	var minutes := str(info.get("minutes", ""))
+	if note_kicker != null:
+		note_kicker.text = G.t("EXHIBIT %02d" % (_selected_index + 1), "ಪ್ರದರ್ಶನ %02d" % (_selected_index + 1))
+		if minutes != "":
+			note_kicker.text += "  ·  " + G.t(minutes, minutes)
 	var kn_t := str(info.get("kannada", ""))
 	if G.lang == "kn" and kn_t != "":
 		note_title.add_theme_font_override("font", UI.body_med_font())
 		note_title.text = kn_t
-		note_body.add_theme_font_override("font", UI.body_med_font())
-		note_body.text = "%s  ·  %s" % [str(info.get("title", id)), str(info.get("minutes", ""))]
+		note_body.text = str(info.get("title", id)) + ("  ·  " + minutes if minutes != "" else "")
 	else:
 		note_title.add_theme_font_override("font", UI.display_font())
 		note_title.text = str(info.get("title", id))
-		note_body.add_theme_font_override("font", UI.mono_font())
 		note_body.text = str(info.get("prompt", info.get("blurb", "")))
 	for key in _node_buttons:
 		var btn := _node_buttons[key] as Button
-		var sb := btn.get_theme_stylebox("normal") as StyleBoxFlat
-		if sb:
-			if key == id:
-				sb.border_color = Color(Design.PHOSPHOR, 1.0)
-				sb.set_border_width_all(4)
-			else:
-				sb.border_color = Color(Design.GOLD, 0.48 if not G.is_done(str(key)) else 0.62)
-				sb.set_border_width_all(2)
 		for child in btn.get_children():
 			if child is TextureRect:
-				child.modulate = Color(1.0, 1.0, 1.0, 1.0 if key == id else 0.78)
+				child.modulate = Color(1.0, 1.0, 1.0, 1.0 if key == id else 0.58)
 
 
 func _hub_footer() -> Control:
 	if not G.all_done():
-		var empty := Control.new()
-		empty.custom_minimum_size = Vector2(0, 4)
-		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return empty
+		var hint_box := VBoxContainer.new()
+		hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var center := CenterContainer.new()
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var hint := UI.tracked(
+			G.t("DRAG THE RING  ·  SCROLL TO STEP  ·  TAP TO OPEN", "ವೃತ್ತವನ್ನು ಎಳೆಯಿರಿ  ·  ಸ್ಕ್ರಾಲ್ ಮಾಡಿ  ·  ತೆರೆಯಲು ಒತ್ತಿರಿ"),
+			8,
+			Color(G.MUTED, 0.62),
+			1
+		)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+		hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		center.add_child(hint)
+		hint_box.add_child(center)
+		var lift := Control.new()
+		lift.custom_minimum_size = Vector2(0, 52 if UI.is_portrait() else 12)
+		lift.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint_box.add_child(lift)
+		return hint_box
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var center := CenterContainer.new()
@@ -797,7 +914,7 @@ func _cards() -> Control:
 	sb.bg_color = Color(0.030, 0.028, 0.024, 1.0)
 	sb.border_color = Color(G.GOLD, 0.16)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(Design.PANEL_RADIUS)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
@@ -908,7 +1025,7 @@ func _card_style(done: bool, current: bool) -> StyleBoxFlat:
 	sb.bg_color = Color(0.034, 0.031, 0.027, 1.0)
 	sb.border_color = Color(G.GOLD, 0.38 if current else (0.14 if done else 0.2))
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(Design.CORNER_RADIUS)
 	sb.content_margin_left = 0
 	sb.content_margin_right = 0
 	sb.content_margin_top = 0
@@ -1010,21 +1127,21 @@ func _module_poster(id: String) -> Control:
 	b.rotation = 0.0
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.042, 0.038, 0.032, 0.98)
-	normal.border_color = Color(G.CREAM, 0.3)
-	normal.set_border_width_all(3)
-	normal.set_corner_radius_all(0)
+	normal.border_color = Color(G.CREAM, 0.22)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(Design.PANEL_RADIUS)
 	normal.content_margin_left = 0
 	normal.content_margin_right = 0
 	normal.content_margin_top = 0
 	normal.content_margin_bottom = 0
-	normal.shadow_color = Color(0, 0, 0, 0.55)
-	normal.shadow_size = 2
-	normal.shadow_offset = Vector2(5, 5)
+	normal.shadow_color = Color(0, 0, 0, 0.42)
+	normal.shadow_size = 7
+	normal.shadow_offset = Vector2(0, 3)
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color(0.070, 0.058, 0.046, 1.0)
-	hover.border_color = accent
-	hover.shadow_color = Color(accent, 0.5)
-	hover.shadow_offset = Vector2(7, 7)
+	hover.border_color = Color(accent, 0.85)
+	hover.shadow_color = Color(accent, 0.18)
+	hover.shadow_size = 12
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
@@ -1213,6 +1330,16 @@ func _pick_lantern(screen_pos: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if _menu_overlay:
+			get_viewport().set_input_as_handled()
+			_close_menu()
+			return
+		if _story_overlay:
+			get_viewport().set_input_as_handled()
+			_story_overlay.queue_free()
+			_story_overlay = null
+			return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_pick_lantern(event.position)
 	elif event is InputEventScreenTouch and event.pressed:

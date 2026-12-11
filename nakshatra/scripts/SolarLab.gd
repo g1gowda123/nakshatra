@@ -496,11 +496,11 @@ func _build_ui() -> void:
 	stress_bar.value = stress
 	var bsb := StyleBoxFlat.new()
 	bsb.bg_color = Color(0.18, 0.12, 0.12)
-	bsb.set_corner_radius_all(2)
+	bsb.set_corner_radius_all(Design.PILL_RADIUS)
 	stress_bar.add_theme_stylebox_override("background", bsb)
 	var bfill := StyleBoxFlat.new()
 	bfill.bg_color = Color(1.0, 0.45, 0.22)
-	bfill.set_corner_radius_all(2)
+	bfill.set_corner_radius_all(Design.PILL_RADIUS)
 	stress_bar.add_theme_stylebox_override("fill", bfill)
 	body.add_child(stress_bar)
 

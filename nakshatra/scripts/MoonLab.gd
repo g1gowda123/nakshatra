@@ -375,11 +375,12 @@ func _fill_panel() -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.060, 0.055, 0.048, 1.0)
 	sb.border_color = Color(Design.PHOSPHOR, 0.34)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(0)
-	sb.shadow_color = Color(0, 0, 0, 0.55)
-	sb.shadow_size = 2
-	sb.shadow_offset = Vector2(5, 5)
+	sb.set_border_width_all(1)
+	sb.border_color = Color(Design.PHOSPHOR, 0.26)
+	sb.set_corner_radius_all(Design.CORNER_RADIUS)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 7
+	sb.shadow_offset = Vector2(0, 3)
 	sb.content_margin_left = 2
 	sb.content_margin_right = 2
 	sb.content_margin_top = 2

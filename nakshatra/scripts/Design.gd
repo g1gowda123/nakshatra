@@ -5,9 +5,10 @@ extends RefCounted
 ## One file, one place to tweak the whole interface. Every UI surface reads
 ## these values; nothing else in the game hard-codes a palette number.
 ##
-## The language: an old observatory console warmed by tape hiss and phosphor.
-## Dark charcoal panels, chunky 2 px bezels, amber for the hand, mint phosphor
-## for the machine, cream for the words.
+## The language: a well-made 1970s observatory instrument — brushed dark metal,
+## warm paper labels, amber for the hand, mint phosphor only for live data.
+## Cassette futurism is expressed through material, depth, type and motion,
+## not through a CRT filter laid over flat rectangles.
 
 
 #region Palette
@@ -37,19 +38,33 @@ static var PHOSPHOR_SOFT := Color("5fd98c")
 static var BEZEL := Color("2a2723")
 static var BEZEL_EDGE := Color("4a4238")
 
+## Material accents used by the new curved controls: a warm top highlight, a
+## deep shadow for inset wells, and a brass rim that catches the light.
+static var METAL_HI := Color(1.0, 0.93, 0.79, 0.16)
+static var METAL_LO := Color(0.0, 0.0, 0.0, 0.45)
+static var BRASS := Color("b9834a")
+static var BRASS_DEEP := Color("6d4a2a")
+static var GLOW := Color(1.0, 0.78, 0.46, 0.20)
+
 #endregion
 
 
 #region Shape
 
-static var CORNER_RADIUS := 2
+## The new grammar: generous radii on anything a hand touches. Circles are
+## reserved for dials, moons and lenses — never for a card or a text chip.
+static var CORNER_RADIUS := 6
 static var BORDER_WIDTH := 2
 static var BEZEL_INSET := 10
-static var BEZEL_CORNER := 3
-static var BUTTON_RADIUS := 4
-static var PANEL_RADIUS := 4
-static var SHADOW_SIZE := 6
-static var SHADOW_OFFSET := Vector2(0, 3)
+static var BEZEL_CORNER := 8
+static var BUTTON_RADIUS := 12
+static var BUTTON_RADIUS_LG := 16
+static var BUTTON_RADIUS_SM := 8
+static var PANEL_RADIUS := 12
+static var PILL_RADIUS := 999
+static var SHADOW_SIZE := 8
+static var SHADOW_OFFSET := Vector2(0, 4)
+static var PRESS_TRAVEL := 2.0
 
 #endregion
 
@@ -67,19 +82,30 @@ static var CHROMATIC_SPLIT := 0.0
 
 #region Typography
 
-static var FONT_DISPLAY_PATH := "res://assets/fonts/Michroma-Regular.ttf"
+## Display is Cormorant Garamond: an engraved almanac plate, not a sci-fi poster.
+## Michroma is reserved for the wordmark, mono for instrument readouts.
+static var FONT_WORDMARK_PATH := "res://assets/fonts/Michroma-Regular.ttf"
+static var FONT_DISPLAY_PATH := "res://assets/fonts/CormorantGaramond-Variable.ttf"
 static var FONT_TERMINAL_PATH := "res://assets/fonts/SpaceMono-Regular.ttf"
 static var FONT_BODY_PATH := "res://assets/fonts/NotoSans-Regular.ttf"
 static var FONT_BODY_MED_PATH := "res://assets/fonts/NotoSans-Medium.ttf"
 static var FONT_KANNADA_PATH := "res://assets/fonts/NotoSansKannada-Regular.ttf"
 
-static var TYPE_SCALE := {
-	"display": 64,
-	"heading": 28,
+## Role-based type scale. Call sites should read a role, not invent a number.
+## Values are the desktop size; UI.size_role() handles compact scaling.
+static var TYPE_ROLES := {
+	"display": 60,
+	"title": 40,
+	"h1": 32,
+	"h2": 24,
+	"h3": 20,
 	"body": 17,
-	"micro": 11,
+	"body_sm": 15,
+	"caption": 12,
+	"micro": 10,
 	"terminal": 13,
 }
+static var TYPE_LINE_HEIGHT := 1.5
 
 #endregion
 
@@ -105,3 +131,7 @@ static func apply_to(target: Node) -> void:
 	target.set("INK", INK)
 	target.set("INK_SOFT", INK_SOFT)
 	target.set("PAPER_ACCENT", PAPER_ACCENT)
+	target.set("PHOSPHOR", PHOSPHOR)
+	target.set("PHOSPHOR_SOFT", PHOSPHOR_SOFT)
+	target.set("BEZEL", BEZEL)
+	target.set("BEZEL_EDGE", BEZEL_EDGE)

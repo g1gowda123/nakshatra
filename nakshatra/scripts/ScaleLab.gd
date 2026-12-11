@@ -649,10 +649,10 @@ func _show_scale() -> void:
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(1, 1, 1, 0.06)
-		sb.set_corner_radius_all(2)
+		sb.set_corner_radius_all(Design.PILL_RADIUS)
 		var fb := StyleBoxFlat.new()
 		fb.bg_color = Color(G.GOLD, 0.72)
-		fb.set_corner_radius_all(2)
+		fb.set_corner_radius_all(Design.PILL_RADIUS)
 		bar.add_theme_stylebox_override("background", sb)
 		bar.add_theme_stylebox_override("fill", fb)
 		row.add_child(bar)

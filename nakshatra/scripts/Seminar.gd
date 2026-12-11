@@ -408,6 +408,9 @@ func _top_bar() -> Control:
 		bar.add_child(timer_lbl)
 
 	if _compact:
+		var lang_c := UI.language_button(10)
+		lang_c.custom_minimum_size = Vector2(0, 34)
+		bar.add_child(lang_c)
 		var menu := UI.ghost_button("Menu", 12)
 		menu.custom_minimum_size = Vector2(68, 32)
 		menu.pressed.connect(func():
@@ -428,6 +431,9 @@ func _top_bar() -> Control:
 		var full := _bar_button("Full · F")
 		full.pressed.connect(_toggle_fullscreen)
 		bar.add_child(full)
+		var lang_d := UI.language_button(11)
+		lang_d.custom_minimum_size = Vector2(0, 34)
+		bar.add_child(lang_d)
 		var exit := _bar_button("Sky Lab")
 		exit.pressed.connect(_exit)
 		bar.add_child(exit)
@@ -697,8 +703,8 @@ func _frame_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.042, 0.038, 0.032, 0.96)
 	sb.border_color = Color(G.GOLD, 0.52)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(2)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(Design.PANEL_RADIUS)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 8
@@ -1215,6 +1221,7 @@ func _show_controls() -> void:
 	v.add_child(UI.heading("Presenter menu", 26))
 	v.add_child(UI.divider())
 	var items := [
+		["Language  /  ಭಾಷೆ", func(): G.toggle_lang()],
 		["Speaker notes", func(): _toggle_notes()],
 		["Auto-play", func(): _toggle_auto()],
 		["Checks & shortcuts", func(): _open_checks()],

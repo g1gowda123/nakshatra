@@ -89,15 +89,16 @@ func stamp(text: String, color: Color = G.GOLD, fg: Color = G.INK, hold: float =
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
 	sb.border_color = G.INK
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(0)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	sb.shadow_color = Color(0, 0, 0, 0.55)
-	sb.shadow_size = 2
-	sb.shadow_offset = Vector2(5, 5)
+	sb.set_border_width_all(1)
+	sb.border_color = Color(G.INK, 0.45)
+	sb.set_corner_radius_all(Design.PILL_RADIUS)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
 	p.add_theme_stylebox_override("panel", sb)
 	var l := Label.new()
 	l.text = text.to_upper()

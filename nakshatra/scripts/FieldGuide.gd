@@ -35,7 +35,7 @@ static func show(host: Node) -> Control:
 	sb.bg_color = PAPER
 	sb.border_color = Color(GOLD_DARK, 0.55)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(Design.PANEL_RADIUS)
 	sb.shadow_color = Color(0, 0, 0, 0.5)
 	sb.shadow_size = 26
 	sb.shadow_offset = Vector2(0, 12)
@@ -107,11 +107,12 @@ static func show(host: Node) -> Control:
 			var bsb := StyleBoxFlat.new()
 			bsb.bg_color = G.INK
 			bsb.border_color = G.INK
-			bsb.set_border_width_all(2)
-			bsb.set_corner_radius_all(0)
+			bsb.set_border_width_all(1)
+			bsb.border_color = Color(G.INK, 0.5)
+			bsb.set_corner_radius_all(Design.BUTTON_RADIUS)
 			bsb.shadow_color = Color(0, 0, 0, 0.35)
-			bsb.shadow_size = 1
-			bsb.shadow_offset = Vector2(3, 3)
+			bsb.shadow_size = 5
+			bsb.shadow_offset = Vector2(0, 3)
 			bsb.content_margin_left = 16
 			bsb.content_margin_right = 16
 			var bhov := bsb.duplicate() as StyleBoxFlat

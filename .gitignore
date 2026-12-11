@@ -1,5 +1,6 @@
 # local tooling
 .venv/
+.opencode/
 
 # Godot import cache and exported builds
 nakshatra/.godot/

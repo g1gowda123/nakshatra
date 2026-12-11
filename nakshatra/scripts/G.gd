@@ -131,6 +131,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			get_viewport().set_input_as_handled()
 			Router.go("res://scenes/Seminar.tscn")
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L and not event.ctrl_pressed and not event.meta_pressed:
+		# One key switches language from any screen. Skip while typing.
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus is LineEdit or focus is TextEdit:
+			return
+		get_viewport().set_input_as_handled()
+		toggle_lang()
+		Sfx.play("click")
 
 
 func focus_first(scene: Node = null) -> void:

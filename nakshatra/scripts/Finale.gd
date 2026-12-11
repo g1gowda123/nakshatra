@@ -185,7 +185,7 @@ func _certificate() -> Control:
 	sb.bg_color = G.PAPER
 	sb.border_color = Color("6b4f2a", 0.8)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(Design.BUTTON_RADIUS_LG)
 	sb.content_margin_left = 30
 	sb.content_margin_right = 30
 	sb.content_margin_top = 28

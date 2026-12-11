@@ -127,7 +127,7 @@ static func show(host: Node, id: String, on_start: Callable = Callable()) -> Con
 		bsb.border_color = Color(GOLD_DARK, 0.35)
 		bsb.set_border_width_all(0)
 		bsb.border_width_left = 2
-		bsb.set_corner_radius_all(1)
+		bsb.set_corner_radius_all(Design.CORNER_RADIUS)
 		bsb.content_margin_left = 14
 		bsb.content_margin_right = 14
 		bsb.content_margin_top = 10
@@ -245,7 +245,7 @@ static func _chip(text: String) -> PanelContainer:
 	sb.bg_color = Color("efe3cc")
 	sb.border_color = Color(GOLD_DARK, 0.3)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(Design.PILL_RADIUS)
 	sb.content_margin_left = 9
 	sb.content_margin_right = 9
 	sb.content_margin_top = 4
@@ -269,15 +269,18 @@ static func _paper_button(text: String, primary: bool) -> Button:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = INK if primary else Color(1, 1, 1, 0.3)
 	normal.border_color = INK
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(0)
-	normal.shadow_color = Color(0, 0, 0, 0.45)
-	normal.shadow_size = 2
-	normal.shadow_offset = Vector2(4, 4)
-	normal.content_margin_left = 10 if UI.is_compact() else 20
-	normal.content_margin_right = 10 if UI.is_compact() else 20
+	normal.set_border_width_all(1)
+	normal.border_color = Color(INK, 0.65) if primary else Color(INK, 0.22)
+	normal.set_corner_radius_all(Design.BUTTON_RADIUS)
+	normal.shadow_color = Color(0, 0, 0, 0.40)
+	normal.shadow_size = 5
+	normal.shadow_offset = Vector2(0, 3)
+	normal.content_margin_left = 14 if UI.is_compact() else 24
+	normal.content_margin_right = 14 if UI.is_compact() else 24
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = G.VERMILION if primary else G.GOLD
+	hover.border_color = Color(G.VERMILION, 0.0) if primary else G.INK
+	hover.shadow_color = Color(0, 0, 0, 0.45)
 	var pressed := normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color("090d16") if primary else Color(1, 1, 1, 0.2)
 	b.add_theme_stylebox_override("normal", normal)

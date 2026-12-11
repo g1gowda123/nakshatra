@@ -5,10 +5,11 @@ extends RefCounted
 ## All type is Cormorant Garamond (display) + Noto Sans (text); the UI is
 ## built from rules and plates, not glowing pills.
 
-const FONT_DISPLAY_PATH := "res://assets/fonts/Michroma-Regular.ttf"
+const FONT_WORDMARK_PATH := "res://assets/fonts/Michroma-Regular.ttf"
+const FONT_DISPLAY_PATH := "res://assets/fonts/CormorantGaramond-Variable.ttf"
 const FONT_EDITORIAL_PATH := "res://assets/fonts/Rajdhani-Bold.ttf"
 const FONT_MONO_PATH := "res://assets/fonts/SpaceMono-Regular.ttf"
-const FONT_SERIF_PATH := "res://assets/fonts/NotoSerif-Bold.ttf"
+const FONT_SERIF_PATH := "res://assets/fonts/CormorantGaramond-Variable.ttf"
 const FONT_BODY_PATH := "res://assets/fonts/NotoSans-Regular.ttf"
 const FONT_BODY_MED_PATH := "res://assets/fonts/NotoSans-Medium.ttf"
 const FONT_KANNADA_PATH := "res://assets/fonts/NotoSansKannada-Regular.ttf"
@@ -16,6 +17,7 @@ const GRAIN_PATH := "res://assets/fx/grain.png"
 
 static var _theme: Theme
 static var _display: Font
+static var _wordmark: Font
 static var _editorial: Font
 static var _mono: Font
 static var _serif: Font
@@ -52,6 +54,28 @@ static func display_font() -> Font:
 	return _display
 
 
+static func wordmark_font() -> Font:
+	if _wordmark == null:
+		_wordmark = _variant(_load_font(FONT_WORDMARK_PATH), 500, 2)
+	return _wordmark
+
+
+static func size_role(role: String) -> int:
+	var base := int(Design.TYPE_ROLES.get(role, Design.TYPE_ROLES["body"]))
+	if is_compact():
+		match role:
+			"display":
+				return int(base * 0.68)
+			"title":
+				return int(base * 0.72)
+			"h1":
+				return int(base * 0.80)
+			"h2":
+				return int(base * 0.86)
+	var return_size := base
+	return return_size
+
+
 static func mono_font() -> Font:
 	if _mono == null:
 		_mono = _load_font(FONT_MONO_PATH)
@@ -66,7 +90,7 @@ static func editorial_font() -> Font:
 
 static func serif_font() -> Font:
 	if _serif == null:
-		_serif = _variant(_load_font(FONT_EDITORIAL_PATH), 600)
+		_serif = _variant(_load_font(FONT_SERIF_PATH), 600)
 	return _serif
 
 
@@ -299,6 +323,13 @@ static func display(text: String, size: int = 64, color: Color = Design.CREAM) -
 	return l
 
 
+static func wordmark(text: String, size: int = 64, color: Color = Design.CREAM) -> Label:
+	var l := label(text, size, color, "body_med")
+	l.add_theme_font_override("font", wordmark_font())
+	l.add_theme_constant_override("line_spacing", 0)
+	return l
+
+
 static func attach_dither(host: Node, levels: float = 2.0, pixel: float = 2.0) -> void:
 	var d: ColorRect = host.get_node_or_null("WorldDither")
 	if d == null:
@@ -422,18 +453,23 @@ static func button(text: String, primary: bool = false, size: int = 19) -> Butto
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", maxi(15, size - 2))
-	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
-	b.custom_minimum_size = Vector2(0, 52)
+	b.add_theme_font_size_override("font_size", maxi(15, size - 1))
+	b.add_theme_font_override("font", body_med_font())
+	b.custom_minimum_size = Vector2(0, 50 if is_compact() else 54)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
+	var radius := Design.BUTTON_RADIUS_LG
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Design.GOLD if primary else Color(Design.PANEL.r, Design.PANEL.g, Design.PANEL.b, 0.96)
-	normal.border_color = Design.INK if primary else Design.BEZEL_EDGE
-	normal.set_border_width_all(3)
-	normal.set_corner_radius_all(Design.BUTTON_RADIUS)
-	normal.content_margin_left = 16 if is_compact() else 26
-	normal.content_margin_right = 16 if is_compact() else 26
+	if primary:
+		normal.bg_color = Design.GOLD
+		normal.border_color = Design.BRASS_DEEP
+	else:
+		normal.bg_color = Color(Design.PANEL.r, Design.PANEL.g, Design.PANEL.b, 0.95)
+		normal.border_color = Color(Design.CREAM, 0.20)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(radius)
+	normal.content_margin_left = 18 if is_compact() else 30
+	normal.content_margin_right = 18 if is_compact() else 30
 	normal.content_margin_top = 12 if is_compact() else 14
 	normal.content_margin_bottom = 12 if is_compact() else 14
 	normal.shadow_color = Color(0, 0, 0, 0.42)
@@ -441,18 +477,25 @@ static func button(text: String, primary: bool = false, size: int = 19) -> Butto
 	normal.shadow_offset = Design.SHADOW_OFFSET
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Design.CREAM if primary else Color(Design.GOLD, 0.88)
-	hover.border_color = Design.INK
+	if primary:
+		hover.bg_color = Color("ffc07a")
+		hover.border_color = Design.GOLD_SOFT
+	else:
+		hover.bg_color = Color(Design.GOLD, 0.16)
+		hover.border_color = Color(Design.GOLD, 0.72)
+	hover.shadow_color = Color(Design.GOLD, 0.18)
+	hover.shadow_size = Design.SHADOW_SIZE + 4
 	hover.shadow_offset = Design.SHADOW_OFFSET + Vector2(0, 1)
 
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Design.VERMILION
-	pressed.border_color = Design.INK
-	pressed.shadow_offset = Vector2(1, 1)
+	pressed.bg_color = Design.GOLD_SOFT if primary else Color(Design.GOLD, 0.26)
+	pressed.border_color = Design.GOLD_SOFT
+	pressed.shadow_size = 3
+	pressed.shadow_offset = Vector2(0, 1)
 
 	var disabled := normal.duplicate() as StyleBoxFlat
 	disabled.bg_color = Color(Design.BEZEL, 0.55)
-	disabled.border_color = Color(Design.CREAM, 0.16)
+	disabled.border_color = Color(Design.CREAM, 0.14)
 	disabled.shadow_size = 0
 
 	b.add_theme_stylebox_override("normal", normal)
@@ -461,8 +504,8 @@ static func button(text: String, primary: bool = false, size: int = 19) -> Butto
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.add_theme_stylebox_override("focus", focus_ring())
 	b.add_theme_color_override("font_color", Design.INK if primary else Design.CREAM)
-	b.add_theme_color_override("font_hover_color", Design.INK)
-	b.add_theme_color_override("font_pressed_color", Design.CREAM)
+	b.add_theme_color_override("font_hover_color", Design.INK if primary else Design.CREAM)
+	b.add_theme_color_override("font_pressed_color", Design.INK if primary else Design.CREAM)
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.26))
 	juice_button(b)
 	return b
@@ -472,29 +515,31 @@ static func ink_button(text: String, primary: bool = true, size: int = 16) -> Bu
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", maxi(14, size - 2))
-	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
-	b.custom_minimum_size = Vector2(0, 48)
+	b.add_theme_font_size_override("font_size", maxi(14, size - 1))
+	b.add_theme_font_override("font", body_med_font())
+	b.custom_minimum_size = Vector2(0, 46)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Design.INK if primary else Color(Design.PAPER, 0.38)
-	normal.border_color = Design.INK if primary else Color(Design.GOLD, 0.58)
-	normal.set_border_width_all(3)
+	normal.bg_color = Design.INK if primary else Color(Design.PAPER_DEEP, 0.55)
+	normal.border_color = Design.INK if primary else Color(Design.BRASS, 0.55)
+	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(Design.BUTTON_RADIUS)
 	normal.content_margin_left = 22
 	normal.content_margin_right = 22
-	normal.content_margin_top = 12
-	normal.content_margin_bottom = 12
-	normal.shadow_color = Color(Design.VERMILION, 0.30)
-	normal.shadow_size = Design.SHADOW_SIZE
-	normal.shadow_offset = Design.SHADOW_OFFSET
+	normal.content_margin_top = 11
+	normal.content_margin_bottom = 11
+	normal.shadow_color = Color(Design.INK, 0.32)
+	normal.shadow_size = 5
+	normal.shadow_offset = Vector2(0, 3)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Design.VERMILION if primary else Design.GOLD
+	hover.bg_color = Design.BRASS_DEEP if primary else Design.GOLD
 	hover.border_color = Design.INK
-	hover.shadow_color = Color(Design.INK, 0.45)
+	hover.shadow_color = Color(Design.INK, 0.42)
+	hover.shadow_size = 8
 	var pressed := normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color("0d0b09") if primary else Color(Design.CREAM, 0.78)
-	pressed.shadow_offset = Vector2(1, 1)
+	pressed.shadow_size = 2
+	pressed.shadow_offset = Vector2(0, 1)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
@@ -508,67 +553,73 @@ static func ink_button(text: String, primary: bool = true, size: int = 16) -> Bu
 
 static func ghost_button(text: String, size: int = 17) -> Button:
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
-	b.text = text if has_kannada(text) else text.to_upper()
+	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", maxi(13, size - 3))
-	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else display_font())
+	b.add_theme_font_size_override("font_size", maxi(13, size - 2))
+	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else mono_font())
 	b.custom_minimum_size = Vector2(0, 46 if is_compact() else 42)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(Design.BEZEL, 0.42)
-	sb.border_color = Color(Design.CREAM, 0.46)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(Design.CORNER_RADIUS)
-	sb.content_margin_left = 10 if is_compact() else 16
-	sb.content_margin_right = 10 if is_compact() else 16
+	sb.border_color = Color(Design.CREAM, 0.28)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(Design.BUTTON_RADIUS)
+	sb.content_margin_left = 12 if is_compact() else 17
+	sb.content_margin_right = 12 if is_compact() else 17
 	sb.content_margin_top = 9
 	sb.content_margin_bottom = 9
 	var hover := sb.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(Design.GOLD, 0.92)
+	hover.bg_color = Color(Design.GOLD, 0.94)
 	hover.border_color = Design.INK
 	hover.shadow_color = Color(0, 0, 0, 0.42)
 	hover.shadow_size = Design.SHADOW_SIZE
 	hover.shadow_offset = Design.SHADOW_OFFSET
 	var pressed := sb.duplicate() as StyleBoxFlat
-	pressed.bg_color = Design.VERMILION
+	pressed.bg_color = Design.GOLD_SOFT
 	pressed.border_color = Design.INK
+	pressed.shadow_size = 2
 	b.add_theme_stylebox_override("normal", sb)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", focus_ring())
 	b.add_theme_color_override("font_color", Design.CREAM)
 	b.add_theme_color_override("font_hover_color", Design.INK)
-	b.add_theme_color_override("font_pressed_color", Design.CREAM)
+	b.add_theme_color_override("font_pressed_color", Design.INK)
 	juice_button(b)
 	return b
 
 
 static func link_button(text: String, size: int = 11, color: Color = Design.CREAM) -> Button:
 	var b: Button = preload("res://scripts/MechanicalButton.gd").new()
+	b.plain = true
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_font_override("font", body_med_font() if has_kannada(text) else tracked_font("mono", 1))
 	b.add_theme_color_override("font_color", Color(color, 0.90))
-	b.add_theme_color_override("font_hover_color", Design.PHOSPHOR)
-	b.add_theme_color_override("font_pressed_color", Design.GOLD)
+	b.add_theme_color_override("font_hover_color", Design.GOLD)
+	b.add_theme_color_override("font_pressed_color", Design.GOLD_SOFT)
 	var glyph_only := text.strip_edges().length() <= 2
 	b.custom_minimum_size = Vector2(40, 40) if glyph_only else (Vector2(44, 38) if is_compact() else Vector2(0, 32))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var pad_x := 6 if glyph_only else (11 if is_compact() else 14)
+	var pad_x := 8 if glyph_only else (11 if is_compact() else 14)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(Design.BEZEL, 0.42)
-	normal.border_color = Color(Design.BEZEL_EDGE, 0.0)
-	normal.set_corner_radius_all(Design.CORNER_RADIUS)
+	normal.bg_color = Color(0, 0, 0, 0.0)
+	normal.border_color = Color(0, 0, 0, 0.0)
+	normal.set_corner_radius_all(Design.PILL_RADIUS)
 	normal.content_margin_left = pad_x
 	normal.content_margin_right = pad_x
 	normal.content_margin_top = 6
 	normal.content_margin_bottom = 6
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(Design.BEZEL, 0.78)
+	hover.bg_color = Color(Design.GOLD, 0.14)
+	hover.border_color = Color(Design.GOLD, 0.34)
+	hover.set_border_width_all(1)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(Design.GOLD, 0.24)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", focus_ring())
 	return b
 
@@ -580,15 +631,26 @@ static func back_button() -> Button:
 	return b
 
 
+## The single source of truth for the language switch. Every screen should use
+## this so the control looks and behaves the same everywhere.
+static func language_button(size: int = 11) -> Button:
+	var b := link_button("EN  ·  ಕನ್ನಡ", size, Color(Design.CREAM, 0.88))
+	b.tooltip_text = "English / ಕನ್ನಡ  ·  press L"
+	b.pressed.connect(func():
+		Sfx.play("click")
+		G.toggle_lang())
+	return b
+
+
 static func pill(text: String, color: Color = Design.PHOSPHOR, size: int = 14) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(color, 0.10)
 	sb.border_color = Color(color, 0.46)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(Design.CORNER_RADIUS)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
+	sb.set_corner_radius_all(Design.PILL_RADIUS)
+	sb.content_margin_left = 11
+	sb.content_margin_right = 11
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 3
 	p.add_theme_stylebox_override("panel", sb)
@@ -736,15 +798,10 @@ static func app_bar(title: String, subtitle: String = "", back_route: String = "
 			b.pressed.connect(d["fn"])
 		row.add_child(b)
 
-	if not compact or actions.size() <= 1:
-		var lang_btn := link_button("ಕನ್ನಡ" if G.lang == "en" else "EN", 11 if not compact else 10, Design.PHOSPHOR)
-		lang_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lang_btn.custom_minimum_size = Vector2(0, 36 if compact else 32)
-		lang_btn.tooltip_text = "Switch between English and Kannada / ಕನ್ನಡ"
-		lang_btn.pressed.connect(func():
-			Sfx.play("click")
-			G.toggle_lang())
-		row.add_child(lang_btn)
+	var lang_btn := language_button(11 if not compact else 10)
+	lang_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lang_btn.custom_minimum_size = Vector2(0, 36 if compact else 32)
+	row.add_child(lang_btn)
 
 	var edge := Control.new()
 	edge.custom_minimum_size = Vector2(8, 0)

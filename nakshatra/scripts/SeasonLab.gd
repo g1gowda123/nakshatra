@@ -476,10 +476,10 @@ func _fill_panel() -> void:
 func _style_bar(bar: ProgressBar, color: Color) -> void:
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(1, 1, 1, 0.07)
-	bg.set_corner_radius_all(2)
+	bg.set_corner_radius_all(Design.PILL_RADIUS)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	fill.set_corner_radius_all(2)
+	fill.set_corner_radius_all(Design.PILL_RADIUS)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)
 

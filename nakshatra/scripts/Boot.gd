@@ -183,21 +183,27 @@ func _build_ui() -> void:
 	vignette.material.shader = load("res://shaders/vignette.gdshader")
 	ui_root.add_child(vignette)
 	ui_root.add_child(UI.scrim(true, 148, 0.50))
+	ui_root.add_child(UI.scrim(false, 190, 0.70))
 
 	content_root = Control.new()
 	content_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.add_child(content_root)
 
-	# The cassette emblem now sits above the wordmark instead of behind it,
-	# so the shell is always readable and never fights the type.
-
 	var bar := _top_bar()
 	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar.offset_left = 18
-	bar.offset_right = -28
-	bar.offset_top = 48 if UI.is_compact() else 30
+	bar.offset_left = 26
+	bar.offset_right = -44
+	bar.offset_top = 44 if UI.is_compact() else 30
 	content_root.add_child(bar)
+
+	var foot := _footer()
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	foot.offset_left = 30
+	foot.offset_right = -30
+	foot.offset_top = -72
+	foot.offset_bottom = -24
+	content_root.add_child(foot)
 
 	var text_holder := CenterContainer.new()
 	text_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -217,11 +223,8 @@ func _top_bar() -> Control:
 	row.add_child(UI.brand_mark(24))
 
 	row.add_child(UI.spacer())
-	var lang := UI.link_button("ಕನ್ನಡ" if G.lang == "en" else "English", 14)
-	lang.custom_minimum_size = Vector2(92, 34)
-	lang.pressed.connect(func():
-		Sfx.play("click")
-		G.set_lang("kn" if G.lang == "en" else "en"))
+	var lang := UI.language_button(13)
+	lang.custom_minimum_size = Vector2(0, 34)
 	row.add_child(lang)
 
 	var dot := UI.label("·", 13, Color(G.MUTED, 0.55))
@@ -243,40 +246,54 @@ func _top_bar() -> Control:
 
 
 func _title_stack(parent: VBoxContainer, title_size: int) -> void:
-	var deck: Control = preload("res://scripts/CassetteDeck.gd").new()
-	deck.custom_minimum_size = Vector2(280, 150) if not UI.is_compact() else Vector2(230, 130)
-	deck.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	parent.add_child(deck)
-	var title := UI.label(G.t("Nakshatra", "ನಕ್ಷತ್ರ"), title_size, G.CREAM, "display")
+	var compact := UI.is_compact()
+
+	# An engraved station line, like the header of an observatory plate.
+	var kicker := UI.tracked(
+		G.t("CHANDRAGIRI  ·  OBSERVATORY  ·  13° N", "ಚಂದ್ರಗಿರಿ  ·  ವೀಕ್ಷಣಾಲಯ  ·  13° ಉ"),
+		10 if not compact else 9,
+		Color(G.GOLD, 0.86),
+		3 if not compact else 2
+	)
+	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	parent.add_child(kicker)
+
+	parent.add_child(_title_rule())
+
+	var title := UI.wordmark(G.t("Nakshatra", "ನಕ್ಷತ್ರ"), title_size, G.CREAM)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	parent.add_child(title)
 
-	var kannada := UI.label("ನಕ್ಷತ್ರ  ·  ಆಕಾಶ ನೇಯುವವರು" if G.lang == "en" else "Nakshatra  ·  The Sky Weavers", 15, Color(G.CREAM, 0.72), "kannada" if G.lang == "en" else "body_med")
+	var kannada := UI.label(G.t("ನಕ್ಷತ್ರ  ·  ಆಕಾಶ ನೇಯುವವರು", "Nakshatra  ·  The Sky Weavers"), 16, Color(G.CREAM, 0.74), "kannada")
 	kannada.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(kannada)
 
 	var line := UI.label(
 		G.t("An interactive sky observatory for Class 4 & curious minds.", "4ನೇ ತರಗತಿ ಮತ್ತು ಆಕಾಶ ಪ್ರೇಮಿಗಳಿಗಾಗಿ ಸರಳ ಆಕಾಶ ಪ್ರಯೋಗಾಲಯ."),
-		17 if not UI.is_compact() else 14,
-		Color(Design.CREAM, 0.82),
+		17 if not compact else 14,
+		Color(Design.CREAM, 0.80),
 		"body_med"
 	)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size = Vector2(minf(480.0, UI.viewport_size().x - 48.0), 0)
+	line.custom_minimum_size = Vector2(minf(500.0, UI.viewport_size().x - 48.0), 0)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(line)
 
+	var breathe := Control.new()
+	breathe.custom_minimum_size = Vector2(0, 6 if compact else 12)
+	breathe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(breathe)
+
 	var begin := UI.button(G.t("Begin the night", "ಆಕಾಶ ನೋಡೋಣ"), true, 20)
-	begin.custom_minimum_size = Vector2(260, 52)
+	begin.custom_minimum_size = Vector2(268, 52)
 	begin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	begin.pressed.connect(func():
 		Sfx.play("lantern")
 		Router.go("res://scenes/Lab.tscn"))
 	parent.add_child(begin)
 
-	var compact := UI.is_compact()
 	var links := UI.hbox(8 if compact else 14)
 	links.alignment = BoxContainer.ALIGNMENT_CENTER
 	parent.add_child(links)
@@ -300,6 +317,41 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 		Sfx.play("click")
 		_show_story())
 	links.add_child(story)
+
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8 if compact else 14)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(gap)
+	var note := UI.tracked(
+		G.t("SEVEN EXHIBITS  ·  ABOUT 45 MINUTES  ·  WORKS OFFLINE", "ಏಳು ಪ್ರದರ್ಶನ  ·  ಸುಮಾರು 45 ನಿಮಿಷ  ·  ಆಫ್‌ಲೈನ್"),
+		8 if not compact else 7,
+		Color(G.MUTED, 0.62),
+		2
+	)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_OFF
+	note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(note)
+
+
+func _title_rule() -> Control:
+	# A hairline rule with a single lit pip, centred under the station line.
+	var row := UI.hbox(12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.rule(Color(G.GOLD, 0.34), 1)
+	l.custom_minimum_size = Vector2(64 if not UI.is_compact() else 40, 1)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	var pip := StarPip.new()
+	pip.setup(true, G.GOLD, 9.0)
+	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pip)
+	var r := UI.rule(Color(G.GOLD, 0.34), 1)
+	r.custom_minimum_size = Vector2(64 if not UI.is_compact() else 40, 1)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(r)
+	return row
 
 
 func _add_postcard(parent: Control, size: Vector2, rotate: bool) -> void:
@@ -488,6 +540,10 @@ func _modal(title: String, body: Control, art_path: String = "", caption: String
 	kicker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(kicker)
 	top.add_child(UI.spacer())
+	var lang := UI.language_button(10)
+	lang.add_theme_color_override("font_color", G.INK)
+	lang.add_theme_color_override("font_hover_color", G.INK_SOFT)
+	top.add_child(lang)
 	var x := UI.link_button("CLOSE  ×", 10, G.INK)
 	x.pressed.connect(_clear_overlay)
 	top.add_child(x)
@@ -523,3 +579,10 @@ func _clear_overlay() -> void:
 	if overlay:
 		overlay.queue_free()
 		overlay = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if overlay:
+			get_viewport().set_input_as_handled()
+			_clear_overlay()

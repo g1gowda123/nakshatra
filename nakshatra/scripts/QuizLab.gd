@@ -445,33 +445,36 @@ func _render_question() -> void:
 	for i in _order.size():
 		var b := UI.button("%s      %s" % [letters[i], str(options[_order[i]])], false, 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 50)
+		b.custom_minimum_size = Vector2(0, 52)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var osb := StyleBoxFlat.new()
 		osb.bg_color = Color(0.034, 0.031, 0.027, 0.92)
-		osb.border_color = Color(Design.GOLD, 0.42)
-		osb.set_border_width_all(2)
-		osb.set_corner_radius_all(0)
-		osb.content_margin_left = 20
+		osb.border_color = Color(Design.GOLD, 0.28)
+		osb.set_border_width_all(1)
+		osb.border_width_left = 3
+		osb.set_corner_radius_all(Design.BUTTON_RADIUS)
+		osb.content_margin_left = 22
 		osb.content_margin_right = 20
-		osb.content_margin_top = 10
-		osb.content_margin_bottom = 10
-		osb.shadow_color = Color(0, 0, 0, 0.4)
-		osb.shadow_size = 1
-		osb.shadow_offset = Vector2(3, 3)
+		osb.content_margin_top = 11
+		osb.content_margin_bottom = 11
+		osb.shadow_color = Color(0, 0, 0, 0.40)
+		osb.shadow_size = 5
+		osb.shadow_offset = Vector2(0, 3)
 		var ohov := osb.duplicate() as StyleBoxFlat
-		ohov.bg_color = G.GOLD
-		ohov.border_color = G.INK
-		ohov.shadow_offset = Vector2(5, 5)
+		ohov.bg_color = Color(Design.GOLD, 0.14)
+		ohov.border_color = Color(Design.GOLD, 0.76)
+		ohov.shadow_color = Color(Design.GOLD, 0.12)
+		ohov.shadow_size = 9
 		var opress := osb.duplicate() as StyleBoxFlat
-		opress.bg_color = G.VERMILION
-		opress.border_color = G.INK
-		opress.shadow_offset = Vector2(1, 1)
+		opress.bg_color = Color(Design.GOLD, 0.24)
+		opress.border_color = Design.GOLD
+		opress.shadow_size = 2
+		opress.shadow_offset = Vector2(0, 1)
 		b.add_theme_stylebox_override("normal", osb)
 		b.add_theme_stylebox_override("hover", ohov)
 		b.add_theme_stylebox_override("pressed", opress)
 		b.add_theme_stylebox_override("focus", UI.focus_ring())
-		b.add_theme_color_override("font_hover_color", G.INK)
+		b.add_theme_color_override("font_hover_color", G.CREAM)
 		b.add_theme_color_override("font_pressed_color", G.CREAM)
 		b.pressed.connect(_choose.bind(i))
 		if answered:
@@ -490,7 +493,7 @@ func _render_question() -> void:
 		vsb.border_color = Color((G.TEAL if correct else G.VERMILION), 0.55)
 		vsb.set_border_width_all(0)
 		vsb.border_width_left = 3
-		vsb.set_corner_radius_all(1)
+		vsb.set_corner_radius_all(Design.BUTTON_RADIUS)
 		vsb.content_margin_left = 14
 		vsb.content_margin_right = 14
 		vsb.content_margin_top = 12
@@ -517,11 +520,11 @@ func _style_answer(b: Button, color: Color) -> void:
 	sb.border_color = Color(color, 0.7)
 	sb.set_border_width_all(1)
 	sb.border_width_left = 4
-	sb.set_corner_radius_all(1)
-	sb.content_margin_left = 20
+	sb.set_corner_radius_all(Design.BUTTON_RADIUS)
+	sb.content_margin_left = 22
 	sb.content_margin_right = 20
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
+	sb.content_margin_top = 11
+	sb.content_margin_bottom = 11
 	b.add_theme_stylebox_override("normal", sb)
 	b.add_theme_stylebox_override("disabled", sb)
 	b.add_theme_stylebox_override("pressed", sb)
