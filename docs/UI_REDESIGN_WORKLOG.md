@@ -503,4 +503,5 @@ Rules:
   `project.godot` (`keep_screen_on`, touch emulation, texture filter, MSAA),
   keeping only the MCP autoload/plugin additions.
 - Legacy icon generator marked LEGACY; new pipeline remains authoritative.
-- Files currently uncommitted on `aesthetic/cassette-futurism`.
+- Files committed on `aesthetic/cassette-futurism`: redesign `cc2c1bc`, MCP
+  addon `9a4a462`. `.opencode/` stays machine-local (ignored).
