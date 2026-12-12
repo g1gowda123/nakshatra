@@ -2,6 +2,7 @@ extends Node3D
 ## Title screen: a real star field, a paper postcard, and one clear invitation.
 
 var sky: SkyDome
+var hill: SkyHill
 var ui_root: Control
 var content_root: Control
 var overlay: Control
@@ -88,9 +89,14 @@ func _query_value(query: String, key: String) -> String:
 func _build_world() -> void:
 	var cam := Camera3D.new()
 	cam.name = "BootCamera"
-	cam.fov = 62.0
-	cam.position = Vector3(0, 7.0, 26.0)
-	cam.rotation_degrees = Vector3(-12.0, 0, 0)
+	cam.fov = 58.0
+	if UI.is_portrait():
+		cam.position = Vector3(0, 10.5, 32.0)
+		cam.fov = 72.0
+	else:
+		cam.position = Vector3(0, 7.6, 22.5)
+		cam.fov = 58.0
+	cam.look_at(Vector3(0, 3.4, -2.0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
 
@@ -102,21 +108,17 @@ func _build_world() -> void:
 	sky.set_modern_lines(false)
 	sky.set_nakshatra_lines(false)
 	# The title is read first; keep the sky rich but let the type win.
-	sky.set_star_scale(1.18)
-	sky.set_star_intensity(1.02)
+	sky.set_star_scale(1.28)
+	sky.set_star_intensity(1.12)
+	if sky.env and sky.env.environment:
+		sky.env.environment.ambient_light_energy = 0.66
 
-	var ground := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 420.0
-	cyl.bottom_radius = 420.0
-	cyl.height = 1.0
-	ground.mesh = cyl
-	ground.position = Vector3(0, -2.0, 0)
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color("05080f")
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ground.material_override = gm
-	add_child(ground)
+	# The same hand-built hill that carries the hub, so the title opens on the
+	# observatory the game is about instead of a flat black ground plane.
+	hill = SkyHill.new()
+	hill.name = "SkyHill"
+	add_child(hill)
+	hill.build(false)
 
 	var meteors := ShootingStarField.new()
 	meteors.name = "Meteors"
@@ -160,10 +162,6 @@ func _process(delta: float) -> void:
 	if sky:
 		sky.sidereal_deg = fmod(sky.sidereal_deg + delta * 0.35, 360.0)
 		sky.set_sidereal(sky.sidereal_deg)
-	var cam := get_node_or_null("BootCamera") as Camera3D
-	if cam:
-		cam.position = Vector3(sin(_t * 0.07) * 0.22, 7.0 + sin(_t * 0.11) * 0.10, 26.0)
-		cam.rotation_degrees.x = -12.0 + sin(_t * 0.09) * 0.12
 
 
 func _build_ui() -> void:
@@ -174,6 +172,8 @@ func _build_ui() -> void:
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.theme = UI.theme()
+	if hill:
+		hill.set_sign_visible(false)
 	add_child(ui_root)
 
 	var vignette := ColorRect.new()
@@ -182,6 +182,11 @@ func _build_ui() -> void:
 	vignette.material = ShaderMaterial.new()
 	vignette.material.shader = load("res://shaders/vignette.gdshader")
 	ui_root.add_child(vignette)
+	var dim := ColorRect.new()
+	dim.color = Color(0.030, 0.028, 0.024, 0.26)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.add_child(dim)
 	ui_root.add_child(UI.scrim(true, 148, 0.50))
 	ui_root.add_child(UI.scrim(false, 190, 0.70))
 
@@ -207,6 +212,7 @@ func _build_ui() -> void:
 
 	var text_holder := CenterContainer.new()
 	text_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text_holder.offset_bottom = -140 if not UI.is_compact() else -90
 	text_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_root.add_child(text_holder)
 	var col := UI.vbox(11)
@@ -304,6 +310,9 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 		[G.t("Seminar", "ಪಾಠದ ಸ್ಲೈಡ್"), "res://scenes/Seminar.tscn"],
 	]:
 		var link := UI.link_button(str(item[0]), lsize, Color(Design.CREAM, 0.92))
+		link.add_theme_color_override("font_shadow_color", Color(0.030, 0.028, 0.024, 0.9))
+		link.add_theme_constant_override("shadow_offset_x", 0)
+		link.add_theme_constant_override("shadow_offset_y", 1)
 		var path := str(item[1])
 		link.pressed.connect(func():
 			Sfx.play("click")
@@ -313,6 +322,9 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 		sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		links.add_child(sep)
 	var story := UI.link_button(G.t("The Story", "ಕಥೆ"), lsize, Color(Design.CREAM, 0.92))
+	story.add_theme_color_override("font_shadow_color", Color(0.030, 0.028, 0.024, 0.9))
+	story.add_theme_constant_override("shadow_offset_x", 0)
+	story.add_theme_constant_override("shadow_offset_y", 1)
 	story.pressed.connect(func():
 		Sfx.play("click")
 		_show_story())
@@ -325,9 +337,12 @@ func _title_stack(parent: VBoxContainer, title_size: int) -> void:
 	var note := UI.tracked(
 		G.t("SEVEN EXHIBITS  ·  ABOUT 45 MINUTES  ·  WORKS OFFLINE", "ಏಳು ಪ್ರದರ್ಶನ  ·  ಸುಮಾರು 45 ನಿಮಿಷ  ·  ಆಫ್‌ಲೈನ್"),
 		8 if not compact else 7,
-		Color(G.MUTED, 0.62),
+		Color(G.MUTED, 0.88),
 		2
 	)
+	note.add_theme_color_override("font_shadow_color", Color(0.030, 0.028, 0.024, 0.95))
+	note.add_theme_constant_override("shadow_offset_x", 0)
+	note.add_theme_constant_override("shadow_offset_y", 1)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
