@@ -33,6 +33,8 @@ var dist_label: Label
 var clock_label: Label
 var clock_sub: Label
 var depth_gauge: Control
+var scroll_box: ScrollContainer
+var instrument_box: Control
 var prompt_label: Label
 var feedback_label: Label
 var pips_box: HBoxContainer
@@ -119,6 +121,7 @@ func _build_world() -> void:
 	ring_mat.render_priority = 2
 	photon_ring.material_override = ring_mat
 	photon_ring.rotation_degrees = Vector3(68.0, 0.0, 12.0)
+	photon_ring.visible = false
 	add_child(photon_ring)
 
 	# A face-on Einstein/photon ring: the thin circle that makes the shadow read
@@ -134,13 +137,16 @@ func _build_world() -> void:
 	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	fmat.albedo_color = Color(1.0, 0.86, 0.62, 0.62)
+	fmat.albedo_color = Color(1.0, 0.82, 0.55, 0.42)
 	fmat.emission_enabled = true
-	fmat.emission = Color(1.0, 0.65, 0.32)
-	fmat.emission_energy_multiplier = 1.6
+	fmat.emission = Color(1.0, 0.62, 0.28)
+	fmat.emission_energy_multiplier = 1.2
 	fmat.render_priority = 2
 	face_ring.material_override = fmat
 	face_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	# The flat screen-facing ring read as a vector overlay on top of the disk.
+	# The tilted photon ring and the disk's inner edge carry the silhouette now.
+	face_ring.visible = false
 	add_child(face_ring)
 
 	# A second, cooler ring of lensed starlight just outside the shadow.
@@ -155,13 +161,14 @@ func _build_world() -> void:
 	lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	lmat.albedo_color = Color(0.3, 0.65, 1.0, 0.45)
+	lmat.albedo_color = Color(0.3, 0.65, 1.0, 0.22)
 	lmat.emission_enabled = true
 	lmat.emission = Color(0.2, 0.55, 1.0)
 	lmat.emission_energy_multiplier = 1.1
 	lmat.render_priority = 2
 	lens_ring.material_override = lmat
 	lens_ring.rotation_degrees = Vector3(68.0, 0.0, 12.0)
+	lens_ring.visible = false
 	add_child(lens_ring)
 
 	# The old hard-edged polar jets read as a rendering artefact at this scale;
@@ -202,9 +209,20 @@ func _place_camera() -> void:
 	if UI.is_portrait():
 		cam.position = Vector3(0, 8.5, 27.0)
 		cam.fov = 60.0
+		cam.h_offset = 0.0
+		# The panel is a bottom sheet on phones. Aim low so the hole sits in the
+		# free upper half instead of behind the controls.
+		cam.look_at(Vector3(0, -4.0, 0), Vector3.UP)
+		return
 	else:
 		cam.position = Vector3(0, 5.0, 17.0)
 		cam.fov = 50.0
+		# The exhibit panel takes the right edge of the screen. Pan the camera
+		# just enough that the hole sits in the centre of the free area, not
+		# under the rail.
+		var vp := UI.viewport_size()
+		var world_height := 2.0 * 17.0 * tan(deg_to_rad(cam.fov * 0.5))
+		cam.h_offset = 204.0 * (world_height / maxf(vp.y, 1.0))
 	cam.look_at(Vector3(0, 0.3, 0), Vector3.UP)
 
 
@@ -232,13 +250,13 @@ func _update_orbit() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(0.2, 0.75, 0.95, 0.22)
+	mat.albedo_color = Color(0.2, 0.75, 0.95, 0.12)
 	mat.emission_enabled = true
 	mat.emission = Color(0.15, 0.65, 0.9)
 	mat.emission_energy_multiplier = 0.7
 	mat.render_priority = 3
 	orbit_ring.material_override = mat
-	orbit_ring.rotation_degrees = Vector3(18.0, 0.0, -8.0)
+	orbit_ring.rotation_degrees = Vector3(68.0, 0.0, 12.0)
 	add_child(orbit_ring)
 
 
@@ -246,7 +264,12 @@ func _update_probe_position() -> void:
 	if not probe:
 		return
 	var r := HOLE_RADIUS * hole_visual_scale * distance_rs
-	probe.position = Vector3(cos(probe_angle) * r, sin(probe_angle * 0.55) * 0.35, sin(probe_angle) * r)
+	# Put the probe on the same tilted plane as the disk and its orbit line, so
+	# it rides the ring instead of floating in a separate screen-facing circle.
+	var p := Vector3(cos(probe_angle) * r, 0.0, sin(probe_angle) * r)
+	p = p.rotated(Vector3.RIGHT, deg_to_rad(68.0))
+	p = p.rotated(Vector3.BACK, deg_to_rad(12.0))
+	probe.position = p
 	probe.visible = not lost
 	if probe_glow:
 		probe_glow.visible = not lost
@@ -286,7 +309,7 @@ func _build_ui() -> void:
 
 	var m := UI.margin(4, 4, 4, 4)
 	panel.add_child(m)
-	var col := UI.vbox(8)
+	var col := UI.vbox(6)
 	m.add_child(col)
 
 	var lesson: Dictionary = G.module_info("blackhole").get("lesson", {})
@@ -296,7 +319,9 @@ func _build_ui() -> void:
 	col.add_child(big)
 
 	var scroll := UI.scroll()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_box = scroll
+	scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	scroll.custom_minimum_size = Vector2(0, 200 if UI.is_portrait() else 320)
 	col.add_child(scroll)
 	var body := UI.vbox(7)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -304,7 +329,7 @@ func _build_ui() -> void:
 
 	controls_box = UI.vbox(7)
 	body.add_child(controls_box)
-	mass_label = UI.label("Mass: 10 Suns", 13, G.CREAM, "body_med")
+	mass_label = UI.label("Black hole weight: 10 Suns", 13, G.CREAM, "body_med")
 	controls_box.add_child(mass_label)
 	mass_slider = HSlider.new()
 	mass_slider.min_value = 5
@@ -314,11 +339,11 @@ func _build_ui() -> void:
 	mass_slider.custom_minimum_size = Vector2(0, 28)
 	mass_slider.value_changed.connect(_on_mass)
 	controls_box.add_child(mass_slider)
-	rs_label = UI.label("Event horizon radius: 30 km", 12, G.GOLD)
+	rs_label = UI.label("Its edge is about 30 km from the middle", 12, G.GOLD)
 	controls_box.add_child(rs_label)
 
 	controls_box.add_child(UI.divider())
-	dist_label = UI.label("Probe distance: 4.00 Rs", 13, G.CREAM, "body_med")
+	dist_label = UI.label("Probe distance: 4.00 steps from the edge", 13, G.CREAM, "body_med")
 	controls_box.add_child(dist_label)
 	dist_slider = HSlider.new()
 	dist_slider.min_value = 1.02
@@ -351,7 +376,8 @@ func _build_ui() -> void:
 	# printed large rather than boxed in a small chip.
 	col.add_child(UI.divider())
 	var instrument := UI.hbox(18)
-	instrument.custom_minimum_size = Vector2(0, 170)
+	instrument_box = instrument
+	instrument.custom_minimum_size = Vector2(0, 150)
 	instrument.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	instrument.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(instrument)
@@ -365,14 +391,15 @@ func _build_ui() -> void:
 	clock_hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clock_hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	instrument.add_child(clock_hero)
-	var clock_kicker := UI.micro("TIME DILATION AT THE PROBE", Color(G.GOLD, 0.92), 9)
+	var clock_kicker := UI.micro("CLOCK NEAR THE BLACK HOLE", Color(G.GOLD, 0.92), 10)
 	clock_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_hero.add_child(clock_kicker)
-	var here := UI.label("1 hour here =", 12, Color(G.MUTED, 1.0))
+	var here := UI.label("1 hour on the probe =", 13, Color(G.MUTED, 1.0))
 	here.autowrap_mode = TextServer.AUTOWRAP_OFF
 	here.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_hero.add_child(here)
 	clock_label = UI.label("1.7", UI.size_role("display"), Color(G.CREAM, 1.0), "display")
+	clock_label.add_theme_font_size_override("font_size", int(clampf(vp.y * 0.08, 54.0, 96.0)))
 	clock_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_hero.add_child(clock_label)
@@ -380,18 +407,18 @@ func _build_ui() -> void:
 	earth.autowrap_mode = TextServer.AUTOWRAP_OFF
 	earth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_hero.add_child(earth)
-	clock_sub = UI.label("at 3.00 Rs  ·  not to scale", 10, Color(Design.PHOSPHOR, 0.9), "terminal")
+	clock_sub = UI.label("probe is 3.00 steps from the edge", 10, Color(Design.PHOSPHOR, 0.9), "terminal")
 	clock_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_hero.add_child(clock_sub)
 
 	var buttons := UI.hbox(8)
 	col.add_child(buttons)
-	lower_btn = UI.button("Lower probe", false, 13)
+	lower_btn = UI.button("Move closer", false, 13)
 	lower_btn.custom_minimum_size = Vector2(0, 44)
 	lower_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lower_btn.pressed.connect(func(): _nudge(-0.25))
 	buttons.add_child(lower_btn)
-	pull_btn = UI.button("Pull back", false, 13)
+	pull_btn = UI.button("Move away", false, 13)
 	pull_btn.custom_minimum_size = Vector2(0, 44)
 	pull_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pull_btn.pressed.connect(func(): _nudge(0.25))
@@ -405,7 +432,7 @@ func _top_bar() -> Control:
 	var acts: Array = []
 	if not UI.is_compact():
 		acts.append({"text": "LESSON", "fn": func(): G.show_briefing("blackhole")})
-	return UI.app_bar(G.t("Black Hole Lab", "ಕಪ್ಪು ಕುಳಿ"), G.t("EVENT HORIZONS  ·  TIME DILATION", "ಘಟನೆ ಕ್ಷಿತಿಜ  ·  ಗುರುತ್ವ ಮತ್ತು ಸಮಯ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
+	return UI.app_bar(G.t("Black Hole Lab", "ಕಪ್ಪು ಕುಳಿ"), G.t("GRAVITY  ·  TIME", "ಗುರುತ್ವ  ·  ಸಮಯ"), "res://scenes/Lab.tscn", acts, Vector2i(-1, -1), "THE SKY LAB", progress_label)
 
 
 func _on_resize() -> void:
@@ -416,8 +443,8 @@ func _on_resize() -> void:
 func _on_mass(value: float) -> void:
 	mass_suns = value
 	var rs_km := 2.953 * mass_suns
-	mass_label.text = "Mass: %d Suns" % int(mass_suns)
-	rs_label.text = "Event horizon radius: %.0f km" % rs_km
+	mass_label.text = "Black hole weight: %d Suns" % int(mass_suns)
+	rs_label.text = "Its edge is about %.0f km from the middle" % rs_km
 	_sync_hole_scale()
 	_update_orbit()
 	_update_probe_position()
@@ -434,9 +461,9 @@ func _on_distance(value: float) -> void:
 		mass_suns = 10.0
 		mass_slider.value = mass_suns
 		var rs_km := 2.953 * mass_suns
-		mass_label.text = "Mass: 10 Suns"
-		rs_label.text = "Event horizon radius: %.0f km" % rs_km
-		feedback = "At 1.05 Rs the probe's clock is crawling. It has not crossed the horizon — but it can never come back from here without a rocket that does not exist."
+		mass_label.text = "Black hole weight: 10 Suns"
+		rs_label.text = "Its edge is about %.0f km from the middle" % rs_km
+		feedback = "This close, the probe's clock is crawling. It has not crossed the edge — but it can never come back."
 		Sfx.play("success")
 		_build_options()
 		_sync_hole_scale()
@@ -445,7 +472,7 @@ func _on_distance(value: float) -> void:
 	elif distance_rs <= 1.03:
 		lost = true
 		probe.visible = false
-		feedback = "The probe crossed the event horizon. No signal can return. From outside, it fades and freezes; the probe itself feels nothing unusual at the crossing."
+		feedback = "The probe crossed the edge. No signal can come back. From outside it looks frozen — the probe itself feels nothing special."
 	_update_ui()
 
 
@@ -470,7 +497,7 @@ func _build_options() -> void:
 	var opts: Array = challenge.get("options", [])
 	for i in opts.size():
 		var b := UI.button(str(opts[i]), false, 12)
-		b.custom_minimum_size = Vector2(0, 38)
+		b.custom_minimum_size = Vector2(0, 34)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(func(): _answer(i, int(challenge.get("answer", -1))))
 		options_box.add_child(b)
@@ -492,13 +519,13 @@ func _answer(index: int, correct: int) -> void:
 	if index == correct:
 		if stage == 1:
 			stage = 2
-			feedback = "A 10-solar-mass black hole's event horizon is about 30 km in radius. The entire mass of ten Suns, squeezed inside a city."
+			feedback = "A black hole as heavy as 10 Suns has an edge about 30 km from its middle. That is smaller than a city!"
 		elif stage == 2:
 			stage = 3
-			feedback = "Gravity is gravity. Far away, a black hole pulls just like a star of the same mass. Only close does the horizon change everything."
+			feedback = "Gravity is gravity. Far away, a black hole pulls just like a star of the same weight. Only very close does the edge matter."
 		elif stage == 3:
 			stage = 4
-			feedback = "The EHT linked radio dishes across the planet into one virtual Earth-sized telescope. In 2019 it imaged the shadow of M87*."
+			feedback = "Scientists linked radio dishes all over Earth to make one giant telescope. In 2019 it took the first picture of a black hole's shadow."
 			G.complete("blackhole")
 			_show_finish()
 		_options_built = false
@@ -509,9 +536,9 @@ func _answer(index: int, correct: int) -> void:
 	else:
 		var nudge := G.t("Not quite. ", "ಇನ್ನೂ ಸರಿಯಾಗಿಲ್ಲ. ")
 		match stage:
-			1: nudge += G.t("Hint: Rs = 2.95 km per solar mass. Multiply 2.95 × 10 Suns (~30 km)!", "ಸುಳಿವು: 10 ಸೂರ್ಯ × ~3 ಕಿ.ಮೀ = ~30 ಕಿ.ಮೀ!")
-			2: nudge += G.t("Hint: Far away, a black hole's gravity matches any star of the same mass.", "ಸುಳಿವು: ದೂರದಿಂದ ಕಪ್ಪು ಕುಳಿಯ ಗುರುತ್ವಾಕರ್ಷಣೆ ಅಷ್ಟೇ ದ್ರವ್ಯರಾಶಿಯ ನಕ್ಷತ್ರದಂತೆಯೇ ಇರುತ್ತದೆ.")
-			3: nudge += G.t("Hint: Astronomers linked radio dishes all around Earth into one giant virtual telescope!", "ಸುಳಿವು: ಭೂಮಿಯಾದ್ಯಂತ ಅನೇಕ ರೇಡಿಯೋ ದೂರದರ್ಶಕಗಳನ್ನು ಒಟ್ಟಿಗೆ ಜೋಡಿಸಲಾಯಿತು!")
+			1: nudge += G.t("Hint: a black hole as heavy as 10 Suns has an edge about 30 km from the middle.", "ಸುಳಿವು: 10 ಸೂರ್ಯರಷ್ಟು ಭಾರವಾದ ಕಪ್ಪು ಕುಳಿಯ ಅಂಚು ನಡುವಿನಿಂದ ಸುಮಾರು 30 ಕಿ.ಮೀ ದೂರದಲ್ಲಿದೆ.")
+			2: nudge += G.t("Hint: far away, a black hole pulls just like any star of the same weight.", "ಸುಳಿವು: ದೂರದಿಂದ ಕಪ್ಪು ಕುಳಿಯ ಎಳೆತ ಅಷ್ಟೇ ಭಾರವಿರುವ ನಕ್ಷತ್ರದಂತೆಯೇ ಇರುತ್ತದೆ.")
+			3: nudge += G.t("Hint: many radio dishes around Earth worked together like one giant camera!", "ಸುಳಿವು: ಭೂಮಿಯ ಸುತ್ತಲಿನ ಅನೇಕ ರೇಡಿಯೋ ಡಿಶ್‌ಗಳು ಒಂದೇ ದೊಡ್ಡ ಕ್ಯಾಮೆರಾದಂತೆ ಕೆಲಸ ಮಾಡಿದವು!")
 			_: nudge += G.t("Check the readout above and try again.", "ಮೇಲಿನ ಮಾಹಿತಿ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")
 		feedback = nudge
 		Sfx.play("soft_error")
@@ -521,27 +548,33 @@ func _answer(index: int, correct: int) -> void:
 func _update_ui() -> void:
 	if prompt_label == null:
 		return
+	# A challenge needs room for all four answers; give the scroll more height
+	# and shrink the instrument while the question is on screen.
+	if scroll_box:
+		scroll_box.custom_minimum_size.y = (220.0 if UI.is_portrait() else 372.0) if stage > 0 else (200.0 if UI.is_portrait() else 320.0)
+	if instrument_box:
+		instrument_box.custom_minimum_size.y = 124.0 if stage > 0 else 150.0
 	var prompts := [
-		"Lower the probe below 1.1 Rs and watch its clock.",
-		"At 10 Suns, how large is the event horizon's radius?",
-		"Which statement about black holes is true?",
-		"How did the Event Horizon Telescope image a black hole?",
-		"You reached the edge of an event horizon. The universe keeps its receipts."
+		"Move the probe close to the edge (under 1.1 steps) and watch its clock.",
+		"This black hole weighs as much as 10 Suns. How big is its edge?",
+		"Which sentence about black holes is true?",
+		"How did scientists take the first picture of a black hole?",
+		"You reached the edge. Nothing can come back out — not even light."
 	]
 	prompt_label.text = prompts[clampi(stage, 0, 4)]
 	feedback_label.text = feedback
-	dist_label.text = "Probe distance: %.2f Rs" % distance_rs
+	dist_label.text = "Probe distance: %.2f steps from the edge" % distance_rs
 	if depth_gauge:
 		depth_gauge.set_distance(distance_rs)
 	var factor := sqrt(maxf(0.0, 1.0 - 1.0 / maxf(distance_rs, 1.0001)))
 	var ratio := 1.0 / maxf(factor, 0.0001)
 	clock_label.text = "%.1f" % ratio
-	clock_sub.text = "at %.2f Rs  ·  not to scale" % distance_rs
-	mass_label.text = "Mass: %d Suns" % int(mass_suns)
-	rs_label.text = "Event horizon radius: %.0f km  ·  Rs = 2.95 km per solar mass" % (2.953 * mass_suns)
+	clock_sub.text = "probe is %.2f steps from the edge" % distance_rs
+	mass_label.text = "Black hole weight: %d Suns" % int(mass_suns)
+	rs_label.text = "Its edge is about %.0f km from the middle" % (2.953 * mass_suns)
 	controls_box.visible = stage == 0
 	readout_label.visible = stage > 0
-	readout_label.text = "READOUT   ·   %d Suns   ·   horizon %.0f km   ·   probe %.2f Rs" % [int(mass_suns), 2.953 * mass_suns, distance_rs]
+	readout_label.text = "READOUT   ·   %d Suns   ·   edge %.0f km   ·   probe %.2f steps" % [int(mass_suns), 2.953 * mass_suns, distance_rs]
 	lower_btn.visible = stage == 0
 	pull_btn.visible = stage == 0
 	progress_label.text = "%d / 4" % clampi(stage, 0, 4)
@@ -567,6 +600,6 @@ func _show_finish() -> void:
 	Overlay.info(ui_root, "At the edge", "BLACK HOLES  ·  GRAVITY & TIME",
 		[
 			str(lesson.get("big_idea", "")),
-			"You lowered a probe, watched its clock slow, measured a horizon and separated the science from the movie myths. The numbers are real: a 10-solar-mass black hole's horizon is about 30 km in radius.",
-			"Black holes are not vacuum cleaners. They are extreme gravity, revealed by orbiting stars, hot accretion disks, gravitational waves and the shadow imaged by the Event Horizon Telescope."
+			"You moved a probe closer, watched its clock slow, and found the edge of a black hole. The numbers are real: a black hole as heavy as 10 Suns has an edge about 30 km from its middle.",
+			"Black holes are not vacuum cleaners. They are very strong gravity. We find them by watching stars orbit, by hot glowing gas, by ripples in space, and by the first black-hole picture."
 		], facts, "res://assets/art/card_blackhole.webp", "Back to the dark")

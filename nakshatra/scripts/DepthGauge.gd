@@ -35,7 +35,7 @@ func set_distance(value: float) -> void:
 func _draw() -> void:
 	var font := UI.mono_font()
 	var top := 16.0
-	var bottom := size.y - 16.0
+	var bottom := size.y - 24.0
 	if bottom <= top:
 		return
 	var x := 26.0
@@ -55,10 +55,10 @@ func _draw() -> void:
 	var ym := lerpf(bottom, top, tm)
 	draw_line(Vector2(x - 7.0, ym), Vector2(x + 22.0, ym), MARK, 2.0)
 	draw_circle(Vector2(x, ym), 3.6, MARK)
-	draw_string(font, Vector2(x + 27.0, ym + 4.0), "%.2f" % distance,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, MARK)
-	draw_string(font, Vector2(x - 10.0, bottom + 14.0), "Rs",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, AXIS)
+	draw_string(font, Vector2(0, ym + 4.0), "%.2f" % distance,
+		HORIZONTAL_ALIGNMENT_RIGHT, x - 9.0, 10, MARK)
+	draw_string(font, Vector2(x - 10.0, bottom + 14.0), "steps",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AXIS)
 
 
 func _fraction(r: float) -> float:

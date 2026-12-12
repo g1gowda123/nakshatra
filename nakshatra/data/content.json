@@ -145,22 +145,22 @@
       "kannada": "ಕಪ್ಪು ಕುಳಿ",
       "tag": "Gravity, light & time",
       "minutes": "9 min",
-      "blurb": "Lower a probe toward the event horizon and watch its clock slow down.",
-      "prompt": "Drop the probe.",
+      "blurb": "Send a probe toward a black hole and watch its clock slow down.",
+      "prompt": "Move the probe closer.",
       "art": "res://assets/art/plates/plate_blackhole.webp",
       "color": "d9a7ff",
-      "objective": "Explain event horizons, accretion disks, black-hole detection and gravitational time dilation.",
+      "objective": "Show how gravity bends light and slows time near a black hole.",
       "curriculum": "Gravity and extreme objects · Einstein's universe",
       "lesson": {
-        "big_idea": "A black hole is gravity so concentrated that nothing — not even light — can escape its event horizon.",
+        "big_idea": "A black hole pulls so hard that even light cannot get out.",
         "paragraphs": [
-          "When a very massive star runs out of fuel, its core can collapse into a black hole. The mass is packed into a region so small that the escape velocity exceeds the speed of light.",
-          "The event horizon is not a solid surface. It is a boundary in space: anything that crosses it is gone from our view. The 'black' part is the absence of light that can escape.",
-          "Around a black hole, gas spirals in and heats up, forming a glowing accretion disk. Magnetic fields can launch jets. We detect black holes from the motion of stars, from X-rays, from gravitational waves, and from the shadows imaged by the Event Horizon Telescope.",
-          "Black holes are not cosmic vacuum cleaners. Far away, their gravity is the same as any mass. If the Sun were replaced by a black hole of the same mass, Earth would keep orbiting — but it would freeze.",
-          "Near a black hole, clocks slow down compared with clocks far away. Einstein predicted this gravitational time dilation; it is measured in GPS, gravitational-wave detectors and precise laboratory clocks."
+          "When a huge star runs out of fuel, its middle can crush down into a black hole. All that stuff is packed into a tiny space.",
+          "The edge is called the event horizon. It is not a wall. Anything that crosses it cannot come back, and we cannot see it again.",
+          "Gas around a black hole spins fast and glows. We find black holes by watching stars move, by this hot glow, by ripples in space, and by the first black-hole picture.",
+          "Black holes are not vacuum cleaners. From far away, they pull just like a star of the same weight.",
+          "Close to a black hole, clocks tick slower than clocks far away. This is called time dilation."
         ],
-        "what_you_do": "Change the black hole's mass, lower a probe toward the event horizon, and compare its clock with Earth's.",
+        "what_you_do": "Change the black hole's weight, move a probe closer, and compare its clock with Earth's.",
         "terms": [
           "event horizon · ಘಟನೆ ಕ್ಷಿತಿಜ",
           "accretion disk · ಸಂಚಯನ ಬಿಂಬ",
@@ -670,7 +670,7 @@
     "facts": [
       "Sagittarius A*, the black hole at the centre of the Milky Way, has about 4 million times the Sun's mass.",
       "M87* is about 6.5 billion solar masses; its shadow was the first black hole ever imaged, in 2019.",
-      "A 10-solar-mass black hole has an event horizon about 30 km across its radius — smaller than a city.",
+      "A 10-solar-mass black hole's edge is about 30 km from its middle — smaller than a city.",
       "Gravitational waves from merging black holes were first detected by LIGO in 2015.",
       "Near a black hole, clocks run slower relative to clocks far away. This is gravitational time dilation.",
       "Black holes are not cosmic vacuum cleaners: at a distance, their gravity depends on their mass, just like any other object."
@@ -678,11 +678,11 @@
     "challenges": [
       {
         "id": "horizon",
-        "prompt": "Lower the probe below 1.1 event-horizon radii and watch its clock."
+        "prompt": "Move the probe under 1.1 steps from the edge and watch its clock."
       },
       {
         "id": "size",
-        "prompt": "Set the mass to about 10 Suns. How large is the event horizon's radius?",
+        "prompt": "This black hole weighs as much as 10 Suns. How big is its edge?",
         "options": [
           "About 3 km",
           "About 30 km",
@@ -693,23 +693,23 @@
       },
       {
         "id": "myth",
-        "prompt": "Which statement about black holes is true?",
+        "prompt": "Which sentence about black holes is true?",
         "options": [
-          "They suck in everything from far away",
-          "Far away, they pull just like any ordinary object of the same mass",
-          "They have a solid surface",
+          "They pull in everything from far away",
+          "Far away, they pull just like a star of the same weight",
+          "They have a hard surface",
           "They are all the same size"
         ],
         "answer": 1
       },
       {
         "id": "detect",
-        "prompt": "How did the Event Horizon Telescope make the first black-hole image?",
+        "prompt": "How did scientists take the first black-hole picture?",
         "options": [
-          "With a single visible-light camera",
-          "By combining radio dishes across Earth into one virtual telescope",
+          "With one normal camera",
+          "By joining radio dishes all over Earth into one big telescope",
           "By sending a probe inside",
-          "By photographing the accretion disk with a phone"
+          "By taking a photo of the glowing gas with a phone"
         ],
         "answer": 1
       }

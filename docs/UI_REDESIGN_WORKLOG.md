@@ -505,3 +505,24 @@ Rules:
 - Legacy icon generator marked LEGACY; new pipeline remains authoritative.
 - Files committed on `aesthetic/cassette-futurism`: redesign `cc2c1bc`, MCP
   addon `9a4a462`. `.opencode/` stays machine-local (ignored).
+
+## Session — classroom pass on the Black Hole Lab
+
+- Rewrote the lab's visible copy for Classes 4–6: "event horizon" → "edge",
+  "Rs" → "steps from the edge", "10 Suns" → "black hole weight", and removed
+  the Rs formula from the panel. The big clock now reads
+  "1 hour on the probe = 1.4 hours on Earth".
+- Simplified the challenge prompts, answer options, hints and finish card to
+  match the new wording; the learning checks keep the same answers.
+- Fixed the RHS rail alignment at 1366×768 and 1920×1200: the scroll area has a
+  fixed floor, the lower instrument takes the remaining height, and all four
+  answer buttons now fit without an inner scrollbar.
+- Moved the depth gauge's marker value to the left of the axis so it no longer
+  collides with the tick labels; relabelled the axis "steps".
+- Removed the decorative screen-facing rings that read as a vector circle over
+  the accretion disk. The probe now rides the disk plane, and its orbit line
+  shares that plane, so the scene reads as one 3D object.
+- Portrait: aimed the camera lower so the black hole sits fully above the
+  bottom control sheet.
+- Captures: `bh_kids13_768.png`, `bh_kids13_1200.png`, `bh_kids9_phone.png`,
+  `bh_kids13_stage1.png`.
