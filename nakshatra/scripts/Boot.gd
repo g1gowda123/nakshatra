@@ -96,7 +96,6 @@ func _build_world() -> void:
 	else:
 		cam.position = Vector3(0, 7.6, 22.5)
 		cam.fov = 58.0
-	cam.look_at(Vector3(0, 3.4, -2.0), Vector3.UP)
 	cam.current = true
 	add_child(cam)
 
