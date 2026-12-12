@@ -94,6 +94,16 @@ func _ready() -> void:
 		scene.index = 0
 		scene.answered = false
 		scene._render()
+	for a in OS.get_cmdline_user_args():
+		var flag := str(a)
+		if flag.begins_with("--mass=") and scene.has_method("_on_mass"):
+			scene._on_mass(float(flag.get_slice("=", 1)))
+		elif flag.begins_with("--dist=") and scene.has_method("_on_distance"):
+			scene._on_distance(float(flag.get_slice("=", 1)))
+		elif flag.begins_with("--diskrot=") and scene.get("disk"):
+			var parts: PackedStringArray = flag.get_slice("=", 1).split(",")
+			if parts.size() == 3:
+				scene.disk.rotation_degrees = Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
 
 	await get_tree().create_timer(0.35).timeout
 	await get_tree().process_frame

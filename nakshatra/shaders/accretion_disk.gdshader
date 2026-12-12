@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_always;
 
 uniform float inner = 2.1;
 uniform float outer = 4.6;
@@ -37,5 +37,8 @@ void fragment() {
 	col = mix(col, vec3(1.0, 0.68, 0.22), bands * 0.35);
 	ALBEDO = col;
 	EMISSION = col * (1.6 + bands * 1.1);
-	ALPHA = edge * (0.45 + 0.55 * bands);
+	ALPHA = clamp(edge * (0.68 + 0.32 * bands), 0.0, 1.0);
+	if (ALPHA < 0.02) {
+		discard;
+	}
 }

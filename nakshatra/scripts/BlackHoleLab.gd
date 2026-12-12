@@ -9,10 +9,13 @@ var panel: PanelContainer
 var hole: MeshInstance3D
 var disk: MeshInstance3D
 var photon_ring: MeshInstance3D
+var face_ring: MeshInstance3D
+var lens_ring: MeshInstance3D
 var probe: Node3D
 var probe_glow: Sprite3D
 var orbit_ring: MeshInstance3D
 var disk_mat: ShaderMaterial
+var hole_visual_scale := 1.0
 
 var mass_suns := 10.0
 var distance_rs := 2.2
@@ -29,6 +32,7 @@ var dist_slider: HSlider
 var dist_label: Label
 var clock_label: Label
 var clock_sub: Label
+var depth_gauge: Control
 var prompt_label: Label
 var feedback_label: Label
 var pips_box: HBoxContainer
@@ -42,6 +46,7 @@ var pull_btn: Button
 
 const HOLE_RADIUS := 1.35
 const PROBE_SCALE := 1.4
+const DEPTH_GAUGE := preload("res://scripts/DepthGauge.gd")
 
 
 func _ready() -> void:
@@ -95,7 +100,7 @@ func _build_world() -> void:
 	disk_mat.shader = load("res://shaders/accretion_disk.gdshader")
 	disk.material_override = disk_mat
 	disk.rotation_degrees = Vector3(68.0, 0.0, 12.0)
-	disk_mat.render_priority = 1
+	disk_mat.render_priority = 0
 	add_child(disk)
 
 	photon_ring = MeshInstance3D.new()
@@ -111,13 +116,14 @@ func _build_world() -> void:
 	ring_mat.emission_enabled = true
 	ring_mat.emission = Color(1.0, 0.55, 0.18)
 	ring_mat.emission_energy_multiplier = 2.6
+	ring_mat.render_priority = 2
 	photon_ring.material_override = ring_mat
 	photon_ring.rotation_degrees = Vector3(68.0, 0.0, 12.0)
 	add_child(photon_ring)
 
 	# A face-on Einstein/photon ring: the thin circle that makes the shadow read
 	# instantly as a black hole, even while the accretion disk is nearly edge-on.
-	var face_ring := MeshInstance3D.new()
+	face_ring = MeshInstance3D.new()
 	var fr := TorusMesh.new()
 	fr.inner_radius = HOLE_RADIUS * 1.12
 	fr.outer_radius = HOLE_RADIUS * 1.135
@@ -132,18 +138,19 @@ func _build_world() -> void:
 	fmat.emission_enabled = true
 	fmat.emission = Color(1.0, 0.65, 0.32)
 	fmat.emission_energy_multiplier = 1.6
+	fmat.render_priority = 2
 	face_ring.material_override = fmat
 	face_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	add_child(face_ring)
 
 	# A second, cooler ring of lensed starlight just outside the shadow.
-	var lens := MeshInstance3D.new()
+	lens_ring = MeshInstance3D.new()
 	var lm := TorusMesh.new()
 	lm.inner_radius = HOLE_RADIUS * 1.18
 	lm.outer_radius = HOLE_RADIUS * 1.195
 	lm.rings = 96
 	lm.ring_segments = 6
-	lens.mesh = lm
+	lens_ring.mesh = lm
 	var lmat := StandardMaterial3D.new()
 	lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -152,9 +159,10 @@ func _build_world() -> void:
 	lmat.emission_enabled = true
 	lmat.emission = Color(0.2, 0.55, 1.0)
 	lmat.emission_energy_multiplier = 1.1
-	lens.material_override = lmat
-	lens.rotation_degrees = Vector3(68.0, 0.0, 12.0)
-	add_child(lens)
+	lmat.render_priority = 2
+	lens_ring.material_override = lmat
+	lens_ring.rotation_degrees = Vector3(68.0, 0.0, 12.0)
+	add_child(lens_ring)
 
 	# The old hard-edged polar jets read as a rendering artefact at this scale;
 	# the accretion disk and photon ring carry the silhouette on their own.
@@ -183,6 +191,7 @@ func _build_world() -> void:
 	probe_glow.shaded = false
 	probe.add_child(probe_glow)
 
+	_sync_hole_scale()
 	_update_orbit()
 	_update_probe_position()
 
@@ -199,12 +208,21 @@ func _place_camera() -> void:
 	cam.look_at(Vector3(0, 0.3, 0), Vector3.UP)
 
 
+func _sync_hole_scale() -> void:
+	# The horizon radius grows with mass. Compress the visual growth a little so
+	# a 50-sun hole still fits the frame, but the change is unmistakable.
+	hole_visual_scale = clampf(pow(mass_suns / 10.0, 0.42), 0.75, 1.8)
+	for n in [hole, photon_ring, face_ring, lens_ring, disk]:
+		if n:
+			n.scale = Vector3.ONE * hole_visual_scale
+
+
 func _update_orbit() -> void:
 	if orbit_ring:
 		orbit_ring.queue_free()
 	orbit_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	var r := HOLE_RADIUS * distance_rs
+	var r := HOLE_RADIUS * hole_visual_scale * distance_rs
 	tm.inner_radius = r - 0.006
 	tm.outer_radius = r + 0.006
 	tm.rings = 96
@@ -218,6 +236,7 @@ func _update_orbit() -> void:
 	mat.emission_enabled = true
 	mat.emission = Color(0.15, 0.65, 0.9)
 	mat.emission_energy_multiplier = 0.7
+	mat.render_priority = 3
 	orbit_ring.material_override = mat
 	orbit_ring.rotation_degrees = Vector3(18.0, 0.0, -8.0)
 	add_child(orbit_ring)
@@ -226,7 +245,7 @@ func _update_orbit() -> void:
 func _update_probe_position() -> void:
 	if not probe:
 		return
-	var r := HOLE_RADIUS * distance_rs
+	var r := HOLE_RADIUS * hole_visual_scale * distance_rs
 	probe.position = Vector3(cos(probe_angle) * r, sin(probe_angle * 0.55) * 0.35, sin(probe_angle) * r)
 	probe.visible = not lost
 	if probe_glow:
@@ -310,25 +329,6 @@ func _build_ui() -> void:
 	dist_slider.value_changed.connect(_on_distance)
 	controls_box.add_child(dist_slider)
 
-	var clock_box := PanelContainer.new()
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.030, 0.028, 0.024, 0.85)
-	csb.border_color = Color(Design.PHOSPHOR, 0.34)
-	csb.set_border_width_all(1)
-	csb.set_corner_radius_all(Design.CORNER_RADIUS)
-	csb.content_margin_left = 12
-	csb.content_margin_right = 12
-	csb.content_margin_top = 8
-	csb.content_margin_bottom = 8
-	clock_box.add_theme_stylebox_override("panel", csb)
-	controls_box.add_child(clock_box)
-	var cb := UI.vbox(2)
-	clock_box.add_child(cb)
-	clock_label = UI.micro("1 hour here = 1.7 hours on Earth", Color(G.GOLD, 0.9), 8)
-	cb.add_child(clock_label)
-	clock_sub = UI.label("Gravitational time dilation at the probe", 10, G.MUTED)
-	cb.add_child(clock_sub)
-
 	readout_label = UI.label("", 12, G.GOLD)
 	body.add_child(readout_label)
 	body.add_child(UI.divider())
@@ -345,6 +345,44 @@ func _build_ui() -> void:
 	options_box = UI.vbox(6)
 	body.add_child(options_box)
 	_options_built = false
+
+	# The lower half of the rail becomes a real instrument: a depth ruler and the
+	# big time-dilation readout. The clock is the point of the exhibit, so it is
+	# printed large rather than boxed in a small chip.
+	col.add_child(UI.divider())
+	var instrument := UI.hbox(18)
+	instrument.custom_minimum_size = Vector2(0, 170)
+	instrument.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	instrument.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(instrument)
+
+	depth_gauge = DEPTH_GAUGE.new()
+	depth_gauge.custom_minimum_size = Vector2(96, 0)
+	depth_gauge.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	instrument.add_child(depth_gauge)
+
+	var clock_hero := UI.vbox(0)
+	clock_hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock_hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	instrument.add_child(clock_hero)
+	var clock_kicker := UI.micro("TIME DILATION AT THE PROBE", Color(G.GOLD, 0.92), 9)
+	clock_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_hero.add_child(clock_kicker)
+	var here := UI.label("1 hour here =", 12, Color(G.MUTED, 1.0))
+	here.autowrap_mode = TextServer.AUTOWRAP_OFF
+	here.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_hero.add_child(here)
+	clock_label = UI.label("1.7", UI.size_role("display"), Color(G.CREAM, 1.0), "display")
+	clock_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_hero.add_child(clock_label)
+	var earth := UI.label("hours on Earth", 12, Color(G.MUTED, 1.0))
+	earth.autowrap_mode = TextServer.AUTOWRAP_OFF
+	earth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_hero.add_child(earth)
+	clock_sub = UI.label("at 3.00 Rs  ·  not to scale", 10, Color(Design.PHOSPHOR, 0.9), "terminal")
+	clock_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_hero.add_child(clock_sub)
 
 	var buttons := UI.hbox(8)
 	col.add_child(buttons)
@@ -380,11 +418,16 @@ func _on_mass(value: float) -> void:
 	var rs_km := 2.953 * mass_suns
 	mass_label.text = "Mass: %d Suns" % int(mass_suns)
 	rs_label.text = "Event horizon radius: %.0f km" % rs_km
+	_sync_hole_scale()
+	_update_orbit()
+	_update_probe_position()
 	_update_ui()
 
 
 func _on_distance(value: float) -> void:
 	distance_rs = value
+	_sync_hole_scale()
+	_update_orbit()
 	_update_probe_position()
 	if distance_rs < 1.1 and stage == 0 and not lost:
 		stage = 1
@@ -396,6 +439,9 @@ func _on_distance(value: float) -> void:
 		feedback = "At 1.05 Rs the probe's clock is crawling. It has not crossed the horizon — but it can never come back from here without a rocket that does not exist."
 		Sfx.play("success")
 		_build_options()
+		_sync_hole_scale()
+		_update_orbit()
+		_update_probe_position()
 	elif distance_rs <= 1.03:
 		lost = true
 		probe.visible = false
@@ -406,6 +452,8 @@ func _on_distance(value: float) -> void:
 func _nudge(amount: float) -> void:
 	distance_rs = clampf(distance_rs + amount, 1.02, 8.0)
 	dist_slider.value = distance_rs
+	_sync_hole_scale()
+	_update_orbit()
 	_update_probe_position()
 	_update_ui()
 
@@ -483,10 +531,12 @@ func _update_ui() -> void:
 	prompt_label.text = prompts[clampi(stage, 0, 4)]
 	feedback_label.text = feedback
 	dist_label.text = "Probe distance: %.2f Rs" % distance_rs
+	if depth_gauge:
+		depth_gauge.set_distance(distance_rs)
 	var factor := sqrt(maxf(0.0, 1.0 - 1.0 / maxf(distance_rs, 1.0001)))
 	var ratio := 1.0 / maxf(factor, 0.0001)
-	clock_label.text = "1 hour here = %.1f hours on Earth" % ratio
-	clock_sub.text = "Gravitational time dilation at %.2f Rs  ·  not to scale" % distance_rs
+	clock_label.text = "%.1f" % ratio
+	clock_sub.text = "at %.2f Rs  ·  not to scale" % distance_rs
 	mass_label.text = "Mass: %d Suns" % int(mass_suns)
 	rs_label.text = "Event horizon radius: %.0f km  ·  Rs = 2.95 km per solar mass" % (2.953 * mass_suns)
 	controls_box.visible = stage == 0
@@ -509,12 +559,6 @@ func _process(delta: float) -> void:
 	probe_angle += delta * 0.24
 	if probe and not lost:
 		_update_probe_position()
-	if photon_ring:
-		photon_ring.rotation.y += delta * 0.06
-	if disk:
-		disk.rotation.z += delta * 0.02
-	if orbit_ring:
-		orbit_ring.rotation.y += delta * 0.04
 
 
 func _show_finish() -> void:
